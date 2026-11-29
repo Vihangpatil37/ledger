@@ -1,0 +1,166 @@
+import 'dart:io';
+import 'package:dio/dio.dart';
+
+/// Exception thrown when no transcription gateway is available or offline.
+class OfflineGatewayException implements Exception {
+  final String message;
+  const OfflineGatewayException([this.message = 'Voice needs internet. Add the entry manually.']);
+
+  @override
+  String toString() => message;
+}
+
+/// Abstract gateway for converting recorded audio into text transcripts.
+abstract class TranscriptionGateway {
+  Future<String> transcribe({
+    required String audioFilePath,
+    String? prompt,
+    String? language,
+  });
+}
+
+/// Direct Whisper transcription using shopkeeper's personal Groq API key.
+class ByoKeyGateway implements TranscriptionGateway {
+  final String apiKey;
+  final Dio _dio;
+
+  ByoKeyGateway({
+    required this.apiKey,
+    Dio? dio,
+  }) : _dio = dio ?? Dio();
+
+  @override
+  Future<String> transcribe({
+    required String audioFilePath,
+    String? prompt,
+    String? language,
+  }) async {
+    final file = File(audioFilePath);
+    if (!await file.exists()) {
+      throw const FormatException('Audio file does not exist');
+    }
+
+    final formData = FormData.fromMap({
+      'file': await MultipartFile.fromFile(audioFilePath, filename: 'audio.m4a'),
+      'model': 'whisper-large-v3-turbo',
+      'response_format': 'json',
+      'temperature': '0.2',
+      if (prompt != null && prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
+      if (language != null && language.trim().isNotEmpty) 'language': language.trim(),
+    });
+
+    final response = await _dio.post(
+      'https://api.groq.com/openai/v1/audio/transcriptions',
+      data: formData,
+      options: Options(
+        headers: {
+          'Authorization': 'Bearer $apiKey',
+        },
+        receiveTimeout: const Duration(seconds: 15),
+        sendTimeout: const Duration(seconds: 15),
+      ),
+    );
+
+    if (response.statusCode == 200 && response.data != null) {
+      if (response.data is Map) {
+        return (response.data['text'] as String?)?.trim() ?? '';
+      }
+      return response.data.toString().trim();
+    }
+
+    throw HttpException('Groq transcription failed with status ${response.statusCode}');
+  }
+}
+
+/// Proxied transcription through Chai Ledger API endpoint (/api/v1/voice/transcribe).
+class ProxyGateway implements TranscriptionGateway {
+  final String baseUrl;
+  final String appKey;
+  final Dio _dio;
+
+  ProxyGateway({
+    this.baseUrl = 'http://10.0.2.2:3000',
+    this.appKey = 'chai-ledger-app-key',
+    Dio? dio,
+  }) : _dio = dio ?? Dio();
+
+  @override
+  Future<String> transcribe({
+    required String audioFilePath,
+    String? prompt,
+    String? language,
+  }) async {
+    final file = File(audioFilePath);
+    if (!await file.exists()) {
+      throw const FormatException('Audio file does not exist');
+    }
+
+    final url = '$baseUrl/api/v1/voice/transcribe';
+    final formData = FormData.fromMap({
+      'file': await MultipartFile.fromFile(audioFilePath, filename: 'audio.m4a'),
+      if (prompt != null && prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
+      if (language != null && language.trim().isNotEmpty) 'language': language.trim(),
+    });
+
+    final response = await _dio.post(
+      url,
+      data: formData,
+      options: Options(
+        headers: {
+          'X-App-Key': appKey,
+        },
+        receiveTimeout: const Duration(seconds: 15),
+        sendTimeout: const Duration(seconds: 15),
+      ),
+    );
+
+    if (response.statusCode == 200 && response.data != null) {
+      if (response.data is Map) {
+        return (response.data['text'] as String?)?.trim() ?? '';
+      }
+      return response.data.toString().trim();
+    }
+
+    throw HttpException('Proxy transcription failed with status ${response.statusCode}');
+  }
+}
+
+/// Fallback gateway that alerts the user that offline voice is not supported.
+class OfflineFallbackGateway implements TranscriptionGateway {
+  const OfflineFallbackGateway();
+
+  @override
+  Future<String> transcribe({
+    required String audioFilePath,
+    String? prompt,
+    String? language,
+  }) async {
+    throw const OfflineGatewayException();
+  }
+}
+
+/// Resolves gateway following precedence: ByoKeyGateway -> ProxyGateway -> OfflineFallbackGateway.
+class TranscriptionGatewayResolver {
+  static TranscriptionGateway resolve({
+    String? byoGroqKey,
+    String? proxyBaseUrl,
+    String? proxyAppKey,
+    bool proxyAvailable = true,
+  }) {
+    // 1. ByoKeyGateway precedence
+    if (byoGroqKey != null && byoGroqKey.trim().isNotEmpty) {
+      return ByoKeyGateway(apiKey: byoGroqKey.trim());
+    }
+
+    // 2. ProxyGateway precedence
+    if (proxyAvailable) {
+      return ProxyGateway(
+        baseUrl: proxyBaseUrl ?? 'http://10.0.2.2:3000',
+        appKey: proxyAppKey ?? 'chai-ledger-app-key',
+      );
+    }
+
+    // 3. Offline fallback
+    return const OfflineFallbackGateway();
+  }
+}
