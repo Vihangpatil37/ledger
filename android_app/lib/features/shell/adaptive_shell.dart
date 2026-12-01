@@ -9,38 +9,19 @@ import '../voice/voice_sheet.dart';
 /// - Screen width > 600: NavigationRail on left
 /// - Screen width <= 600: Notched BottomAppBar with centerDocked Mic FAB
 class AdaptiveShell extends StatelessWidget {
-  final Widget child;
-  final String currentPath;
+  final StatefulNavigationShell navigationShell;
 
   const AdaptiveShell({
     super.key,
-    required this.child,
-    required this.currentPath,
+    required this.navigationShell,
   });
 
-  int _calculateSelectedIndex() {
-    if (currentPath.startsWith('/people')) return 1;
-    if (currentPath.startsWith('/trash')) return 2;
-    if (currentPath.startsWith('/settings')) return 3;
-    return 0; // default to Home/Dashboard
-  }
-
-  void _onDestinationSelected(BuildContext context, int index) {
+  void _onDestinationSelected(int index) {
     HapticFeedback.selectionClick();
-    switch (index) {
-      case 0:
-        context.go('/');
-        break;
-      case 1:
-        context.go('/people');
-        break;
-      case 2:
-        context.go('/trash');
-        break;
-      case 3:
-        context.go('/settings');
-        break;
-    }
+    navigationShell.goBranch(
+      index,
+      initialLocation: index == navigationShell.currentIndex,
+    );
   }
 
   void _handleMicTap(BuildContext context) {
@@ -52,7 +33,7 @@ class AdaptiveShell extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<KhataColors>() ?? KhataColors.light;
     final l10n = AppLocalizations.of(context)!;
-    final selectedIndex = _calculateSelectedIndex();
+    final selectedIndex = navigationShell.currentIndex;
 
     return LayoutBuilder(
       builder: (context, constraints) {
@@ -64,7 +45,7 @@ class AdaptiveShell extends StatelessWidget {
               children: [
                 NavigationRail(
                   selectedIndex: selectedIndex,
-                  onDestinationSelected: (idx) => _onDestinationSelected(context, idx),
+                  onDestinationSelected: _onDestinationSelected,
                   backgroundColor: colors.surface,
                   indicatorColor: colors.focusLight,
                   selectedIconTheme: IconThemeData(color: colors.focus),
@@ -115,27 +96,32 @@ class AdaptiveShell extends StatelessWidget {
                   ],
                 ),
                 VerticalDivider(width: 1, thickness: 1, color: colors.rule),
-                Expanded(child: child),
+                Expanded(child: navigationShell),
               ],
             ),
           );
         }
 
+        final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+
         // Mobile layout: Notched BottomAppBar + centerDocked Mic FAB
         return Scaffold(
-          body: child,
+          resizeToAvoidBottomInset: false,
+          body: navigationShell,
           floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
-          floatingActionButton: FloatingActionButton(
-            key: const Key('mic_fab_mobile'),
-            heroTag: 'mic_fab_mobile',
-            onPressed: () => _handleMicTap(context),
-            backgroundColor: colors.ink,
-            foregroundColor: colors.paper,
-            elevation: 4,
-            shape: const CircleBorder(),
-            tooltip: l10n.voice_startRecording,
-            child: const Icon(Icons.mic, size: 28),
-          ),
+          floatingActionButton: isKeyboardOpen
+              ? null
+              : FloatingActionButton(
+                  key: const Key('mic_fab_mobile'),
+                  heroTag: 'mic_fab_mobile',
+                  onPressed: () => _handleMicTap(context),
+                  backgroundColor: colors.ink,
+                  foregroundColor: colors.paper,
+                  elevation: 4,
+                  shape: const CircleBorder(),
+                  tooltip: l10n.voice_startRecording,
+                  child: const Icon(Icons.mic, size: 28),
+                ),
           bottomNavigationBar: BottomAppBar(
             shape: const CircularNotchedRectangle(),
             notchMargin: 8.0,
@@ -152,7 +138,7 @@ class AdaptiveShell extends StatelessWidget {
                       activeIcon: Icons.dashboard,
                       label: l10n.nav_dashboard,
                       isSelected: selectedIndex == 0,
-                      onTap: () => _onDestinationSelected(context, 0),
+                      onTap: () => _onDestinationSelected(0),
                       colors: colors,
                     ),
                   ),
@@ -162,7 +148,7 @@ class AdaptiveShell extends StatelessWidget {
                       activeIcon: Icons.people,
                       label: l10n.nav_people,
                       isSelected: selectedIndex == 1,
-                      onTap: () => _onDestinationSelected(context, 1),
+                      onTap: () => _onDestinationSelected(1),
                       colors: colors,
                     ),
                   ),
@@ -173,7 +159,7 @@ class AdaptiveShell extends StatelessWidget {
                       activeIcon: Icons.delete,
                       label: l10n.nav_trash,
                       isSelected: selectedIndex == 2,
-                      onTap: () => _onDestinationSelected(context, 2),
+                      onTap: () => _onDestinationSelected(2),
                       colors: colors,
                     ),
                   ),
@@ -183,7 +169,7 @@ class AdaptiveShell extends StatelessWidget {
                       activeIcon: Icons.settings,
                       label: l10n.nav_settings,
                       isSelected: selectedIndex == 3,
-                      onTap: () => _onDestinationSelected(context, 3),
+                      onTap: () => _onDestinationSelected(3),
                       colors: colors,
                     ),
                   ),

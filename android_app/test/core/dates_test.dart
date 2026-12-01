@@ -40,5 +40,14 @@ void main() {
       expect(Dates.promisePlus3Days(ref), '2026-12-02');
       expect(Dates.promisePlus1Week(ref), '2026-12-06');
     });
+
+    test('formatDisplayDate and formatTodayHeader', () {
+      final ref = DateTime.utc(2026, 12, 1, 6, 0); // 2026-12-01 IST (Tuesday)
+      expect(Dates.formatDisplayDate('2026-12-01', ref), 'Today');
+      expect(Dates.formatDisplayDate('2026-11-30', ref), 'Yesterday');
+      expect(Dates.formatDisplayDate('2026-12-02', ref), 'Tomorrow');
+      expect(Dates.formatDisplayDate('2026-11-15', ref), '15 Nov 2026');
+      expect(Dates.formatTodayHeader(ref), 'Tue, 1 Dec 2026');
+    });
   });
 }

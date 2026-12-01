@@ -43,6 +43,7 @@ final backupServiceProvider = Provider<BackupService>((ref) {
     entryRepository: DriftEntryRepository(db.entriesDao),
     promiseRepository: DriftPromiseRepository(db.promisesDao),
     profileRepository: DriftProfileRepository(db.profileDao),
+    runInTransaction: db.transaction,
   );
 });
 
@@ -475,6 +476,8 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
       ));
     } catch (e) {
       debugPrint('addPerson DB error: $e');
+      await loadFromDb();
+      rethrow;
     }
   }
 
@@ -506,6 +509,8 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
       }
     } catch (e) {
       debugPrint('updatePerson DB error: $e');
+      await loadFromDb();
+      rethrow;
     }
   }
 
@@ -566,6 +571,8 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
       await loadFromDb();
     } catch (e) {
       debugPrint('setPromise DB error: $e');
+      await loadFromDb();
+      rethrow;
     }
   }
 
@@ -586,6 +593,8 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
       await loadFromDb();
     } catch (e) {
       debugPrint('clearPromise DB error: $e');
+      await loadFromDb();
+      rethrow;
     }
   }
 
@@ -632,12 +641,7 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
 
   Future<void> loadFromDb() async {
     try {
-      final all = await _db.entriesDao.getAllEntries();
-      if (all.isEmpty) {
-        await ref.read(peopleProvider.notifier).loadFromDb();
-      }
-      var entries = await _db.entriesDao.getAllActiveEntries();
-
+      final entries = await _db.entriesDao.getAllActiveEntries();
       final people = await _db.peopleDao.getAllPeople();
       final peopleMap = {for (final p in people) p.id: p.name};
 
@@ -674,17 +678,23 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
     ref.read(peopleProvider.notifier).adjustBalance(personId, delta);
 
     try {
-      await ref.read(entryServiceProvider).addEntry(
+      final result = await ref.read(entryServiceProvider).addEntry(
         personId: personId,
         type: type == EntryType.gave ? domain_enums.EntryType.gave : domain_enums.EntryType.received,
         amount: amountPaise,
         note: note,
         dueDate: dueDate,
       );
+      if (result.isFailure) {
+        throw result.errorOrNull!;
+      }
       await loadFromDb();
       await ref.read(peopleProvider.notifier).loadFromDb();
     } catch (e) {
       debugPrint('addEntry DB error: $e');
+      await loadFromDb();
+      await ref.read(peopleProvider.notifier).loadFromDb();
+      rethrow;
     }
   }
 
@@ -737,6 +747,9 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
       await ref.read(peopleProvider.notifier).loadFromDb();
     } catch (e) {
       debugPrint('editEntry DB error: $e');
+      await loadFromDb();
+      await ref.read(peopleProvider.notifier).loadFromDb();
+      rethrow;
     }
   }
 
@@ -748,24 +761,16 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
 
     state = state.where((e) => e.id != id).toList();
 
-    ref.read(trashProvider.notifier).addItem(
-      TrashItemData(
-        id: entry.id,
-        kind: TrashKind.entry,
-        title: '${entry.type == EntryType.gave ? 'Udhar' : 'Payment'} - ${entry.personName}',
-        subtitle: entry.note,
-        amountPaise: entry.amountPaise,
-        deletedAt: Dates.todayIst(),
-        daysRemaining: 30,
-        personId: entry.personId,
-      ),
-    );
-
     try {
       await _db.entriesDao.softDeleteEntry(id, deletedAt: DateTime.now());
       await ref.read(peopleProvider.notifier).loadFromDb();
+      await ref.read(trashProvider.notifier).loadFromDb();
     } catch (e) {
       debugPrint('deleteEntry DB error: $e');
+      await loadFromDb();
+      await ref.read(peopleProvider.notifier).loadFromDb();
+      await ref.read(trashProvider.notifier).loadFromDb();
+      rethrow;
     }
   }
 }
@@ -791,9 +796,10 @@ class TrashNotifier extends StateNotifier<List<TrashItemData>> {
 
       final items = <TrashItemData>[];
 
+      final now = DateTime.now();
       for (final p in deletedPeople) {
         if (p.deletedAt == null) continue;
-        final elapsed = Dates.nowIst().difference(p.deletedAt!).inDays;
+        final elapsed = now.difference(p.deletedAt!).inDays;
         final daysRemaining = (30 - elapsed).clamp(0, 30);
         items.add(TrashItemData(
           id: p.id,
@@ -807,7 +813,7 @@ class TrashNotifier extends StateNotifier<List<TrashItemData>> {
 
       for (final e in deletedEntries) {
         if (e.deletedAt == null) continue;
-        final elapsed = Dates.nowIst().difference(e.deletedAt!).inDays;
+        final elapsed = now.difference(e.deletedAt!).inDays;
         final daysRemaining = (30 - elapsed).clamp(0, 30);
         items.add(TrashItemData(
           id: e.id,

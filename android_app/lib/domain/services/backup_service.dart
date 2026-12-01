@@ -65,12 +65,14 @@ class BackupService {
   final EntryRepository _entryRepo;
   final PromiseRepository _promiseRepo;
   final ProfileRepository _profileRepo;
+  final Future<T> Function<T>(Future<T> Function() action)? runInTransaction;
 
   BackupService({
     required PersonRepository personRepository,
     required EntryRepository entryRepository,
     required PromiseRepository promiseRepository,
     required ProfileRepository profileRepository,
+    this.runInTransaction,
   })  : _personRepo = personRepository,
         _entryRepo = entryRepository,
         _promiseRepo = promiseRepository,
@@ -127,6 +129,16 @@ class BackupService {
     }
 
     try {
+      final result = runInTransaction != null
+          ? await runInTransaction!(() => _performJsonImport(parsed))
+          : await _performJsonImport(parsed);
+      return Success(result);
+    } catch (e) {
+      return Failure(DatabaseError('Import failed: $e'));
+    }
+  }
+
+  Future<BackupImportResult> _performJsonImport(Map<String, dynamic> parsed) async {
       // 1. Restore Profile if present
       if (parsed['profile'] is Map<String, dynamic>) {
         final profileMap = parsed['profile'] as Map<String, dynamic>;
@@ -213,7 +225,7 @@ class BackupService {
         final int amount = (item['amountPaise'] as num?)?.toInt() ??
             (item['amountCents'] as num?)?.toInt() ??
             0;
-        if (amount <= 0) continue;
+        if (amount <= 0 || amount > Money.maxPaise) continue;
 
         final entry = EntryModel(
           id: Ids.newId(),
@@ -257,16 +269,11 @@ class BackupService {
         importedPromisesCount++;
       }
 
-      return Success(
-        BackupImportResult(
-          peopleCount: importedPeopleCount,
-          entriesCount: importedEntriesCount,
-          promisesCount: importedPromisesCount,
-        ),
+      return BackupImportResult(
+        peopleCount: importedPeopleCount,
+        entriesCount: importedEntriesCount,
+        promisesCount: importedPromisesCount,
       );
-    } catch (e) {
-      return Failure(DatabaseError('Import failed: $e'));
-    }
   }
 
   // ==========================================

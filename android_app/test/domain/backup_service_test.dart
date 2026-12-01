@@ -194,5 +194,38 @@ void main() {
       expect(row2.amountPaise, equals(5000));
       expect(row2.type, equals(EntryType.received));
     });
+
+    test('importJson runs in transaction and skips entries exceeding Money.maxPaise', () async {
+      bool ranInTx = false;
+      final txService = BackupService(
+        personRepository: personRepo,
+        entryRepository: entryRepo,
+        promiseRepository: promiseRepo,
+        profileRepository: profileRepo,
+        runInTransaction: <T>(action) async {
+          ranInTx = true;
+          return await action();
+        },
+      );
+
+      final payload = '''
+      {
+        "version": "1.0",
+        "people": [{"id": "p1", "name": "Test Person"}],
+        "entries": [
+          {"id": "e1", "personId": "p1", "type": "GAVE", "amountPaise": 1000000000},
+          {"id": "e2", "personId": "p1", "type": "GAVE", "amountPaise": 5000}
+        ],
+        "promises": []
+      }
+      ''';
+
+      final res = await txService.importJson(payload);
+      expect(res.isSuccess, isTrue);
+      expect(ranInTx, isTrue);
+      expect(res.dataOrNull!.entriesCount, equals(1));
+      final entries = await entryRepo.getAllActiveEntries();
+      expect(entries.single.amountPaise, equals(5000));
+    });
   });
 }

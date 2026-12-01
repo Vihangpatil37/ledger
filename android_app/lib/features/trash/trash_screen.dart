@@ -11,6 +11,7 @@ class TrashScreen extends ConsumerWidget {
   const TrashScreen({super.key});
 
   Future<void> _confirmPurge(BuildContext context, WidgetRef ref, TrashItemData item) async {
+    final colors = Theme.of(context).extension<KhataColors>() ?? KhataColors.light;
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -24,7 +25,7 @@ class TrashScreen extends ConsumerWidget {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: colors.debit, foregroundColor: Colors.white),
             child: Text(l10n.trash_purge),
           ),
         ],
@@ -37,6 +38,7 @@ class TrashScreen extends ConsumerWidget {
   }
 
   Future<void> _confirmEmptyTrash(BuildContext context, WidgetRef ref) async {
+    final colors = Theme.of(context).extension<KhataColors>() ?? KhataColors.light;
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -50,7 +52,7 @@ class TrashScreen extends ConsumerWidget {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: colors.debit, foregroundColor: Colors.white),
             child: Text(l10n.trash_emptyBtn),
           ),
         ],
@@ -107,7 +109,7 @@ class TrashScreen extends ConsumerWidget {
               ),
             )
           : ListView.separated(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
               itemCount: trashItems.length,
               separatorBuilder: (_, _) => const SizedBox(height: 8),
               itemBuilder: (context, idx) {
@@ -178,6 +180,7 @@ class TrashScreen extends ConsumerWidget {
                                         fontSize: 12,
                                         fontWeight: FontWeight.bold,
                                         color: colors.ink,
+                                        fontFeatures: KhataTheme.tabularFigures,
                                       ),
                                     ),
                                   ],

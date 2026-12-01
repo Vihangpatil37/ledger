@@ -87,7 +87,7 @@ class HomeScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final summary = ref.watch(homeSummaryProvider);
     final profile = ref.watch(profileProvider);
-    final todayStr = Dates.todayIst();
+    final todayHeader = Dates.formatTodayHeader();
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -127,7 +127,7 @@ class HomeScreen extends ConsumerWidget {
               ],
             ),
             Text(
-              'Today: $todayStr',
+              todayHeader,
               style: TextStyle(fontSize: 12, color: colors.ink.withAlpha(150)),
             ),
           ],
@@ -167,13 +167,15 @@ class HomeScreen extends ConsumerWidget {
                         foregroundColor: colors.ink,
                         elevation: 0,
                         side: BorderSide(color: colors.rule),
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       icon: const Icon(Icons.person_add_outlined, size: 20),
                       label: Text(
                         l10n.nav_addPerson,
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
@@ -186,13 +188,15 @@ class HomeScreen extends ConsumerWidget {
                         backgroundColor: colors.ink,
                         foregroundColor: colors.paper,
                         elevation: 0,
-                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        minimumSize: const Size(0, 48),
+                        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       icon: const Icon(Icons.add_circle_outline, size: 20),
                       label: Text(
-                        l10n.person_quickEntry,
+                        l10n.person_quickEntry.replaceFirst(RegExp(r'^\+\s*'), ''),
                         style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
@@ -323,7 +327,14 @@ class HomeScreen extends ConsumerWidget {
                   ),
                   TextButton(
                     onPressed: () => context.go('/people'),
-                    child: Text(l10n.person_backToPeople),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(l10n.person_backToPeople),
+                        const SizedBox(width: 2),
+                        const Icon(Icons.chevron_right, size: 18),
+                      ],
+                    ),
                   ),
                 ],
               ),
@@ -355,7 +366,7 @@ class HomeScreen extends ConsumerWidget {
                   },
                 ),
 
-              const SizedBox(height: 32),
+              const SizedBox(height: 88),
             ],
           ),
         ),
@@ -517,106 +528,111 @@ class _FollowUpCard extends StatelessWidget {
         side: BorderSide(color: isBroken ? colors.debit.withAlpha(80) : colors.rule),
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    item.name,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: colors.ink,
+      child: InkWell(
+        onTap: () => context.push('/people/${item.personId}'),
+        borderRadius: BorderRadius.circular(12),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.name,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: colors.ink,
+                      ),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                   ),
-                ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: isBroken ? colors.debitLight : const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    isBroken ? l10n.queue_brokenPromise : l10n.due_overdue,
-                    style: TextStyle(
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      color: isBroken ? colors.debit : const Color(0xFFB45309),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: isBroken ? colors.debitLight : colors.warningLight,
+                      borderRadius: BorderRadius.circular(6),
                     ),
+                    child: Text(
+                      isBroken ? l10n.queue_brokenPromise : l10n.due_overdue,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.bold,
+                        color: isBroken ? colors.debit : colors.warning,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 4),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Expanded(
+                    child: Text(
+                      item.formattedBalance,
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: colors.debit,
+                        fontFeatures: KhataTheme.tabularFigures,
+                      ),
+                    ),
+                  ),
+                  if (item.promiseDate != null)
+                    Text(
+                      'Promised: ${Dates.formatDisplayDate(item.promiseDate)}',
+                      style: TextStyle(fontSize: 11, color: colors.ink.withAlpha(140)),
+                    ),
+                ],
+              ),
+              if (item.promiseNote != null && item.promiseNote!.isNotEmpty) ...[
+                const SizedBox(height: 2),
+                Text(
+                  item.promiseNote!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontStyle: FontStyle.italic,
+                    color: colors.ink.withAlpha(150),
                   ),
                 ),
               ],
-            ),
-            const SizedBox(height: 4),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: Text(
-                    item.formattedBalance,
-                    style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: colors.debit,
+              const SizedBox(height: 10),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                alignment: WrapAlignment.end,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onPromise,
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.focus,
+                      side: BorderSide(color: colors.focus),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      minimumSize: const Size(0, 40),
                     ),
+                    icon: const Icon(Icons.event, size: 16),
+                    label: Text(l10n.queue_setPromise, style: const TextStyle(fontSize: 12)),
                   ),
-                ),
-                if (item.promiseDate != null)
-                  Text(
-                    'Promised: ${item.promiseDate}',
-                    style: TextStyle(fontSize: 11, color: colors.ink.withAlpha(140)),
+                  ElevatedButton.icon(
+                    onPressed: onRemind,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.whatsapp,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      minimumSize: const Size(0, 40),
+                    ),
+                    icon: const Icon(Icons.chat, size: 16),
+                    label: Text(l10n.queue_remindWhatsApp, style: const TextStyle(fontSize: 12)),
                   ),
-              ],
-            ),
-            if (item.promiseNote != null && item.promiseNote!.isNotEmpty) ...[
-              const SizedBox(height: 2),
-              Text(
-                item.promiseNote!,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontStyle: FontStyle.italic,
-                  color: colors.ink.withAlpha(150),
-                ),
+                ],
               ),
             ],
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              alignment: WrapAlignment.end,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: onPromise,
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: colors.focus,
-                    side: BorderSide(color: colors.focus),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    minimumSize: const Size(0, 32),
-                  ),
-                  icon: const Icon(Icons.event, size: 16),
-                  label: Text(l10n.queue_setPromise, style: const TextStyle(fontSize: 12)),
-                ),
-                ElevatedButton.icon(
-                  onPressed: onRemind,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: colors.whatsapp,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                    minimumSize: const Size(0, 32),
-                  ),
-                  icon: const Icon(Icons.chat, size: 16),
-                  label: Text(l10n.queue_remindWhatsApp, style: const TextStyle(fontSize: 12)),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -641,7 +657,7 @@ class _RecentEntryCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: ListTile(
-        onTap: () => context.go('/people/${entry.personId}'),
+        onTap: () => context.push('/people/${entry.personId}'),
         leading: CircleAvatar(
           backgroundColor: isGave ? colors.debitLight : colors.creditLight,
           child: Icon(
@@ -655,7 +671,7 @@ class _RecentEntryCard extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold, color: colors.ink),
         ),
         subtitle: Text(
-          '${entry.createdAt}${entry.note != null && entry.note!.isNotEmpty ? ' · ${entry.note}' : ''}',
+          '${Dates.formatDisplayDate(entry.createdAt)}${entry.note != null && entry.note!.isNotEmpty ? ' · ${entry.note}' : ''}',
           style: TextStyle(color: colors.ink.withAlpha(140), fontSize: 12),
         ),
         trailing: Text(
@@ -664,6 +680,7 @@ class _RecentEntryCard extends StatelessWidget {
             fontWeight: FontWeight.bold,
             fontSize: 15,
             color: isGave ? colors.debit : colors.credit,
+            fontFeatures: KhataTheme.tabularFigures,
           ),
         ),
       ),

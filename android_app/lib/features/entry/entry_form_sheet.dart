@@ -166,8 +166,10 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
         borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
-      child: SingleChildScrollView(
-        child: Column(
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -400,6 +402,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
               ),
             ),
           ],
+        ),
         ),
       ),
     );

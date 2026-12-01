@@ -96,6 +96,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   }
 
   void _confirmDeleteEntry(EntryItem entry) async {
+    final colors = Theme.of(context).extension<KhataColors>() ?? KhataColors.light;
     final l10n = AppLocalizations.of(context)!;
     final confirmed = await showDialog<bool>(
       context: context,
@@ -109,7 +110,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(ctx, true),
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+            style: ElevatedButton.styleFrom(backgroundColor: colors.debit, foregroundColor: Colors.white),
             child: Text(l10n.entry_deleteEntry),
           ),
         ],
@@ -338,14 +339,18 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          l10n.person_runningBalance,
-                          style: TextStyle(
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold,
-                            color: colors.ink,
+                        Expanded(
+                          child: Text(
+                            l10n.person_runningBalance,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.bold,
+                              color: colors.ink,
+                            ),
+                            overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        const SizedBox(width: 8),
                         Text(
                           person.formattedBalance,
                           style: TextStyle(
@@ -532,7 +537,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                                 ),
                                 const SizedBox(height: 2),
                                 Text(
-                                  entry.createdAt,
+                                  Dates.formatDisplayDate(entry.createdAt),
                                   style: TextStyle(fontSize: 12, color: colors.ink.withAlpha(140)),
                                 ),
                                 if (entry.note != null && entry.note!.isNotEmpty) ...[
@@ -545,7 +550,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                                 if (entry.dueDate != null) ...[
                                   const SizedBox(height: 2),
                                   Text(
-                                    '${l10n.person_dueOn}: ${entry.dueDate}',
+                                    '${l10n.person_dueOn}: ${Dates.formatDisplayDate(entry.dueDate)}',
                                     style: TextStyle(
                                       fontSize: 11,
                                       color: Dates.isOverdue(entry.dueDate) ? colors.debit : colors.focus,
@@ -565,6 +570,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
                                   color: isGave ? colors.debit : colors.credit,
+                                  fontFeatures: KhataTheme.tabularFigures,
                                 ),
                               ),
                               Row(
@@ -594,7 +600,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                 },
               ),
 
-            const SizedBox(height: 32),
+            const SizedBox(height: 88),
           ],
         ),
       ),

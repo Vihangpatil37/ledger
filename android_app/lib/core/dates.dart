@@ -125,4 +125,36 @@ class Dates {
     final current = nowIst(ref);
     return formatDate(current.subtract(const Duration(days: 30)));
   }
+
+  static const List<String> _months = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec',
+  ];
+
+  static const List<String> _weekdays = [
+    'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun',
+  ];
+
+  /// Formats a YYYY-MM-DD string into a human-friendly label (e.g. "Today", "Yesterday", or "1 Dec 2026").
+  static String formatDisplayDate(String? dateStr, [DateTime? ref]) {
+    if (dateStr == null || dateStr.trim().isEmpty) return '';
+    final parsed = tryParseDate(dateStr);
+    if (parsed == null) return dateStr;
+
+    final today = parseDate(todayIst(ref));
+    final diff = parsed.difference(today).inDays;
+    if (diff == 0) return 'Today';
+    if (diff == -1) return 'Yesterday';
+    if (diff == 1) return 'Tomorrow';
+
+    return '${parsed.day} ${_months[parsed.month - 1]} ${parsed.year}';
+  }
+
+  /// Formats today's IST date for the dashboard header (e.g. "Tue, 1 Dec 2026").
+  static String formatTodayHeader([DateTime? ref]) {
+    final current = nowIst(ref);
+    final weekday = _weekdays[current.weekday - 1];
+    final month = _months[current.month - 1];
+    return '$weekday, ${current.day} $month ${current.year}';
+  }
 }

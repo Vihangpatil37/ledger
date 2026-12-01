@@ -8,15 +8,36 @@ import '../models/ui_models.dart';
 import '../providers.dart';
 import 'add_person_dialog.dart';
 
-class PeopleScreen extends ConsumerWidget {
+class PeopleScreen extends ConsumerStatefulWidget {
   const PeopleScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PeopleScreen> createState() => _PeopleScreenState();
+}
+
+class _PeopleScreenState extends ConsumerState<PeopleScreen> {
+  late final TextEditingController _searchController;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(text: ref.read(searchQueryProvider));
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<KhataColors>() ?? KhataColors.light;
     final l10n = AppLocalizations.of(context)!;
     final people = ref.watch(filteredPeopleProvider);
     final currentFilter = ref.watch(homeFilterProvider);
+    final searchQuery = ref.watch(searchQueryProvider);
+    final isKeyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -37,10 +58,23 @@ class PeopleScreen extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
             child: TextField(
+              key: const Key('people_search_field'),
+              controller: _searchController,
               style: TextStyle(color: colors.ink),
               decoration: InputDecoration(
                 hintText: l10n.home_searchPlaceholder,
                 prefixIcon: const Icon(Icons.search),
+                suffixIcon: searchQuery.isNotEmpty
+                    ? IconButton(
+                        key: const Key('people_search_clear'),
+                        icon: const Icon(Icons.close, size: 20),
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          ref.read(searchQueryProvider.notifier).state = '';
+                        },
+                      )
+                    : null,
                 filled: true,
                 fillColor: colors.surface,
                 contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 16),
@@ -130,7 +164,7 @@ class PeopleScreen extends ConsumerWidget {
                     ),
                   )
                 : ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 88),
                     itemCount: people.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
                     itemBuilder: (context, index) {
@@ -141,14 +175,16 @@ class PeopleScreen extends ConsumerWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        key: const Key('add_person_fab'),
-        onPressed: () => AddPersonDialog.show(context),
-        backgroundColor: colors.ink,
-        foregroundColor: colors.paper,
-        tooltip: l10n.form_addContactTitle,
-        child: const Icon(Icons.person_add),
-      ),
+      floatingActionButton: isKeyboardOpen
+          ? null
+          : FloatingActionButton(
+              key: const Key('add_person_fab'),
+              onPressed: () => AddPersonDialog.show(context),
+              backgroundColor: colors.ink,
+              foregroundColor: colors.paper,
+              tooltip: l10n.form_addContactTitle,
+              child: const Icon(Icons.person_add),
+            ),
     );
   }
 }
@@ -196,7 +232,7 @@ class _PersonCard extends StatelessWidget {
       case ReliabilityTier.excellent:
         return colors.credit;
       case ReliabilityTier.moderate:
-        return const Color(0xFFD97706);
+        return colors.warning;
       case ReliabilityTier.risky:
         return colors.debit;
       case ReliabilityTier.newContact:
@@ -231,7 +267,7 @@ class _PersonCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
       ),
       child: InkWell(
-        onTap: () => context.go('/people/${person.id}'),
+        onTap: () => context.push('/people/${person.id}'),
         borderRadius: BorderRadius.circular(12),
         child: Padding(
           padding: const EdgeInsets.all(12),
@@ -339,8 +375,9 @@ class _PersonCard extends StatelessWidget {
               IconButton(
                 icon: const Icon(Icons.edit_outlined, size: 18),
                 color: colors.ink.withAlpha(140),
-                constraints: const BoxConstraints(),
-                padding: const EdgeInsets.all(4),
+                tooltip: 'Edit contact',
+                constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                padding: const EdgeInsets.all(8),
                 onPressed: () => AddPersonDialog.show(context, personToEdit: person),
               ),
             ],

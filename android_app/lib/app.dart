@@ -20,39 +20,54 @@ final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: rootNavigatorKey,
     initialLocation: '/',
+    errorBuilder: (context, state) => const HomeScreen(),
     routes: [
-      ShellRoute(
-        builder: (context, state, child) {
-          return AdaptiveShell(
-            currentPath: state.uri.path,
-            child: child,
-          );
+      StatefulShellRoute.indexedStack(
+        builder: (context, state, navigationShell) {
+          return AdaptiveShell(navigationShell: navigationShell);
         },
-        routes: [
-          GoRoute(
-            path: '/',
-            builder: (context, state) => const HomeScreen(),
+        branches: [
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/',
+                builder: (context, state) => const HomeScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/people',
-            builder: (context, state) => const PeopleScreen(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/people',
+                builder: (context, state) => const PeopleScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/people/:id',
-            builder: (context, state) {
-              final id = state.pathParameters['id'] ?? '';
-              return PersonDetailScreen(personId: id);
-            },
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/trash',
+                builder: (context, state) => const TrashScreen(),
+              ),
+            ],
           ),
-          GoRoute(
-            path: '/trash',
-            builder: (context, state) => const TrashScreen(),
-          ),
-          GoRoute(
-            path: '/settings',
-            builder: (context, state) => const SettingsScreen(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/settings',
+                builder: (context, state) => const SettingsScreen(),
+              ),
+            ],
           ),
         ],
+      ),
+      GoRoute(
+        path: '/people/:id',
+        parentNavigatorKey: rootNavigatorKey,
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return PersonDetailScreen(personId: id);
+        },
       ),
     ],
   );

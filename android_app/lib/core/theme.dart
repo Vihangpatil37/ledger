@@ -17,9 +17,11 @@ class KhataColors extends ThemeExtension<KhataColors> {
   final Color credit;
   final Color focus;
   final Color whatsapp;
+  final Color warning;
   final Color debitLight;
   final Color creditLight;
   final Color focusLight;
+  final Color warningLight;
 
   const KhataColors({
     required this.paper,
@@ -30,9 +32,11 @@ class KhataColors extends ThemeExtension<KhataColors> {
     required this.credit,
     required this.focus,
     required this.whatsapp,
+    required this.warning,
     required this.debitLight,
     required this.creditLight,
     required this.focusLight,
+    required this.warningLight,
   });
 
   static const KhataColors light = KhataColors(
@@ -44,9 +48,11 @@ class KhataColors extends ThemeExtension<KhataColors> {
     credit: Color(0xFF246645),
     focus: Color(0xFF3B5BDB),
     whatsapp: Color(0xFF128C7E),
+    warning: Color(0xFFB45309),
     debitLight: Color(0xFFFDF0ED),
     creditLight: Color(0xFFEDF7F1),
     focusLight: Color(0xFFEDF2FE),
+    warningLight: Color(0xFFFEF3C7),
   );
 
   static const KhataColors dark = KhataColors(
@@ -57,10 +63,12 @@ class KhataColors extends ThemeExtension<KhataColors> {
     debit: Color(0xFFF87171),
     credit: Color(0xFF34D399),
     focus: Color(0xFF818CF8),
-    whatsapp: Color(0xFF25D366),
+    whatsapp: Color(0xFF15803D),
+    warning: Color(0xFFFBBF24),
     debitLight: Color(0xFF2D1614),
     creditLight: Color(0xFF12281E),
     focusLight: Color(0xFF1A1C36),
+    warningLight: Color(0xFF2D220B),
   );
 
   @override
@@ -73,9 +81,11 @@ class KhataColors extends ThemeExtension<KhataColors> {
     Color? credit,
     Color? focus,
     Color? whatsapp,
+    Color? warning,
     Color? debitLight,
     Color? creditLight,
     Color? focusLight,
+    Color? warningLight,
   }) {
     return KhataColors(
       paper: paper ?? this.paper,
@@ -86,9 +96,11 @@ class KhataColors extends ThemeExtension<KhataColors> {
       credit: credit ?? this.credit,
       focus: focus ?? this.focus,
       whatsapp: whatsapp ?? this.whatsapp,
+      warning: warning ?? this.warning,
       debitLight: debitLight ?? this.debitLight,
       creditLight: creditLight ?? this.creditLight,
       focusLight: focusLight ?? this.focusLight,
+      warningLight: warningLight ?? this.warningLight,
     );
   }
 
@@ -104,9 +116,11 @@ class KhataColors extends ThemeExtension<KhataColors> {
       credit: Color.lerp(credit, other.credit, t)!,
       focus: Color.lerp(focus, other.focus, t)!,
       whatsapp: Color.lerp(whatsapp, other.whatsapp, t)!,
+      warning: Color.lerp(warning, other.warning, t)!,
       debitLight: Color.lerp(debitLight, other.debitLight, t)!,
       creditLight: Color.lerp(creditLight, other.creditLight, t)!,
       focusLight: Color.lerp(focusLight, other.focusLight, t)!,
+      warningLight: Color.lerp(warningLight, other.warningLight, t)!,
     );
   }
 }
@@ -125,6 +139,7 @@ class KhataTheme {
       scaffoldBackgroundColor: khata.paper,
       colorScheme: colorScheme,
       dividerColor: khata.rule,
+      dividerTheme: DividerThemeData(color: khata.rule, thickness: 1),
       extensions: [khata],
       appBarTheme: AppBarTheme(
         backgroundColor: khata.paper,

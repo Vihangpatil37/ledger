@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -21,12 +22,16 @@ class SettingsScreen extends ConsumerStatefulWidget {
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late TextEditingController _shopNameController;
+  late FocusNode _shopNameFocusNode;
   late TextEditingController _upiIdController;
   late TextEditingController _upiNameController;
   late TextEditingController _groqKeyController;
   late TextEditingController _proxyUrlController;
   bool _obscureGroqKey = true;
   bool _checkingUpdates = false;
+  Timer? _subtitleDebounce;
+  Timer? _subtitleSavedIndicatorTimer;
+  bool _subtitleSaved = false;
 
   Future<void> _checkForUpdates() async {
     if (_checkingUpdates) return;
@@ -84,6 +89,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     super.initState();
     final profile = ref.read(profileProvider);
     _shopNameController = TextEditingController(text: profile.shopName);
+    _shopNameFocusNode = FocusNode()..addListener(_onSubtitleFocusChanged);
     _upiIdController = TextEditingController(text: profile.upiId ?? '');
     _upiNameController = TextEditingController(text: profile.upiName ?? '');
     _groqKeyController = TextEditingController(text: profile.byoGroqKey ?? '');
@@ -92,12 +98,50 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
   @override
   void dispose() {
+    _subtitleDebounce?.cancel();
+    _subtitleSavedIndicatorTimer?.cancel();
+    _shopNameFocusNode.removeListener(_onSubtitleFocusChanged);
+    _shopNameFocusNode.dispose();
     _shopNameController.dispose();
     _upiIdController.dispose();
     _upiNameController.dispose();
     _groqKeyController.dispose();
     _proxyUrlController.dispose();
     super.dispose();
+  }
+
+  void _onSubtitleFocusChanged() {
+    if (!_shopNameFocusNode.hasFocus) {
+      _subtitleDebounce?.cancel();
+      _saveSubtitle();
+    }
+  }
+
+  void _onSubtitleChanged(String _) {
+    _subtitleDebounce?.cancel();
+    if (_subtitleSaved) {
+      setState(() => _subtitleSaved = false);
+    }
+    _subtitleDebounce = Timer(const Duration(milliseconds: 500), _saveSubtitle);
+  }
+
+  Future<void> _saveSubtitle() async {
+    if (!mounted) return;
+    final trimmed = _shopNameController.text.trim();
+    final resolved = trimmed.isEmpty ? 'Personal Khata' : trimmed;
+    final current = ref.read(profileProvider).shopName;
+    if (resolved == current) return;
+
+    await ref.read(profileProvider.notifier).update(shopName: resolved);
+    if (!mounted) return;
+
+    _subtitleSavedIndicatorTimer?.cancel();
+    setState(() => _subtitleSaved = true);
+    _subtitleSavedIndicatorTimer = Timer(const Duration(milliseconds: 2500), () {
+      if (mounted) {
+        setState(() => _subtitleSaved = false);
+      }
+    });
   }
 
   void _saveProfile() {
@@ -374,13 +418,32 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: Column(
                   children: [
                     TextField(
+                      key: const Key('app_subtitle_field'),
                       controller: _shopNameController,
+                      focusNode: _shopNameFocusNode,
+                      textInputAction: TextInputAction.done,
+                      onChanged: _onSubtitleChanged,
+                      onSubmitted: (_) {
+                        _subtitleDebounce?.cancel();
+                        _saveSubtitle();
+                      },
                       style: TextStyle(color: colors.ink),
                       decoration: InputDecoration(
                         labelText: 'App Subtitle / Purpose',
                         hintText: 'e.g. Sharma Auto Garage, Friends Ledger, Apex Corp, Personal Khata',
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         prefixIcon: const Icon(Icons.bookmark_outline),
+                        suffixIcon: AnimatedSwitcher(
+                          duration: const Duration(milliseconds: 200),
+                          child: _subtitleSaved
+                              ? Icon(
+                                  Icons.check_circle,
+                                  key: const Key('subtitle_saved_icon'),
+                                  color: colors.credit,
+                                  semanticLabel: 'Saved',
+                                )
+                              : const SizedBox.shrink(key: ValueKey('subtitle_idle')),
+                        ),
                       ),
                     ),
                   ],
@@ -583,7 +646,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 onTap: _checkingUpdates ? null : _checkForUpdates,
               ),
             ),
-            const SizedBox(height: 32),
+            const SizedBox(height: 88),
           ],
         ),
       ),

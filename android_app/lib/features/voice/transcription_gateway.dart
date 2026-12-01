@@ -79,8 +79,8 @@ class ProxyGateway implements TranscriptionGateway {
   final Dio _dio;
 
   ProxyGateway({
-    this.baseUrl = 'http://10.0.2.2:3000',
-    this.appKey = 'chai-ledger-app-key',
+    this.baseUrl = '',
+    this.appKey = const String.fromEnvironment('LEDGER_APP_KEY'),
     Dio? dio,
   }) : _dio = dio ?? Dio();
 
@@ -95,7 +95,15 @@ class ProxyGateway implements TranscriptionGateway {
       throw const FormatException('Audio file does not exist');
     }
 
-    final url = '$baseUrl/api/v1/voice/transcribe';
+    final trimmedUrl = baseUrl.trim();
+    if (!trimmedUrl.toLowerCase().startsWith('https://')) {
+      throw const FormatException('Voice Proxy URL must start with https://');
+    }
+    if (appKey.trim().isEmpty) {
+      throw const FormatException('Voice Proxy app key is not configured');
+    }
+
+    final url = '$trimmedUrl/api/v1/voice/transcribe';
     final formData = FormData.fromMap({
       'file': await MultipartFile.fromFile(audioFilePath, filename: 'audio.m4a'),
       if (prompt != null && prompt.trim().isNotEmpty) 'prompt': prompt.trim(),
@@ -154,12 +162,16 @@ class TranscriptionGatewayResolver {
 
     final hasValidHttpsProxy = proxyBaseUrl != null &&
         proxyBaseUrl.trim().toLowerCase().startsWith('https://');
+    final resolvedAppKey =
+        (proxyAppKey != null && proxyAppKey.trim().isNotEmpty)
+            ? proxyAppKey.trim()
+            : const String.fromEnvironment('LEDGER_APP_KEY');
 
     // 2. ProxyGateway precedence
-    if (proxyAvailable || hasValidHttpsProxy) {
+    if (hasValidHttpsProxy && (proxyAvailable || resolvedAppKey.isNotEmpty)) {
       return ProxyGateway(
-        baseUrl: proxyBaseUrl ?? 'https://chai-ledger.example.com',
-        appKey: proxyAppKey ?? 'chai-ledger-app-key',
+        baseUrl: proxyBaseUrl.trim(),
+        appKey: resolvedAppKey,
       );
     }
 

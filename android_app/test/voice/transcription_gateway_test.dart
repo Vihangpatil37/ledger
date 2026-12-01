@@ -81,5 +81,15 @@ void main() {
         throwsA(isA<FormatException>()),
       );
     });
+
+    test('Resolver rejects non-HTTPS proxy URLs', () {
+      final gateway = TranscriptionGatewayResolver.resolve(
+        byoGroqKey: null,
+        proxyBaseUrl: 'http://10.0.2.2:3000',
+        proxyAppKey: 'key',
+        proxyAvailable: true,
+      );
+      expect(gateway, isA<OfflineFallbackGateway>());
+    });
   });
 }
