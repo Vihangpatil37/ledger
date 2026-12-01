@@ -426,14 +426,22 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
               if (intent?.note != null && intent!.note!.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(Icons.notes, size: 16, color: colors.ink.withValues(alpha: 0.6)),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 2),
+                      child: Icon(Icons.notes, size: 16, color: colors.ink.withValues(alpha: 0.6)),
+                    ),
                     const SizedBox(width: 6),
-                    Text(
-                      '${l10n.voice_note}: ${intent.note}',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: colors.ink.withValues(alpha: 0.8),
+                    Expanded(
+                      child: Text(
+                        '${l10n.voice_note}: ${intent.note}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: colors.ink.withValues(alpha: 0.8),
+                        ),
                       ),
                     ),
                   ],
