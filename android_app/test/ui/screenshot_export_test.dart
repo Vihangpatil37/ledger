@@ -47,7 +47,11 @@ class FakeVoiceController extends VoiceController {
 
 Future<void> loadFonts() async {
   // 1. Material Icons
-  final iconFile = File(r'D:\developer\flutter\bin\cache\artifacts\material_fonts\materialicons-regular.otf');
+  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ?? r'D:\developer\flutter';
+  final sep = Platform.pathSeparator;
+  final iconFile = File(
+    '$flutterRoot${sep}bin${sep}cache${sep}artifacts${sep}material_fonts${sep}materialicons-regular.otf',
+  );
   if (iconFile.existsSync()) {
     final iconData = iconFile.readAsBytesSync();
     final iconLoader = FontLoader('MaterialIcons');
@@ -55,7 +59,7 @@ Future<void> loadFonts() async {
     await iconLoader.load();
   }
 
-  // 2. Load Segoe UI as Roboto & sans-serif
+  // 2. Load Segoe UI as Roboto & sans-serif (Windows only)
   final fontFile = File(r'C:\Windows\Fonts\segoeui.ttf');
   if (fontFile.existsSync()) {
     final fontData = fontFile.readAsBytesSync();
@@ -94,8 +98,14 @@ void main() {
       tester.view.resetDevicePixelRatio();
     });
 
-    const outDir = r'D:\Personal\ledger\android_app\screenshots';
-    final artifactDir = r'C:\Users\vihan\.gemini\antigravity\brain\bd0403ef-ee1f-4f3a-88c1-38d6c06f728f';
+    final isCi = Platform.environment['CI'] == 'true';
+    final sep = Platform.pathSeparator;
+    final tempDir = isCi ? Directory.systemTemp.createTempSync('ledger_screenshots_') : null;
+    if (tempDir != null) {
+      addTearDown(() => tempDir.deleteSync(recursive: true));
+    }
+    final outDir = tempDir?.path ?? (Directory('screenshots').existsSync() ? 'screenshots' : Directory.systemTemp.path);
+    const artifactDir = r'C:\Users\vihan\.gemini\antigravity\brain\bd0403ef-ee1f-4f3a-88c1-38d6c06f728f';
 
     final repaintKey = GlobalKey();
     final inMemoryDb = AppDatabase(NativeDatabase.memory());
@@ -116,22 +126,22 @@ void main() {
     await tester.pumpAndSettle();
 
     // 1. Home Screen
-    await saveScreenshot(repaintKey, tester, '$outDir\\01_home_screen.png');
+    await saveScreenshot(repaintKey, tester, '$outDir${sep}01_home_screen.png');
 
     // 2. People Directory
     await tester.tap(find.byIcon(Icons.people_outline));
     await tester.pumpAndSettle();
-    await saveScreenshot(repaintKey, tester, '$outDir\\02_people_screen.png');
+    await saveScreenshot(repaintKey, tester, '$outDir${sep}02_people_screen.png');
 
     // 3. Person Detail Screen (Ramesh Patel)
     await tester.tap(find.text('Ramesh Patel').first);
     await tester.pumpAndSettle();
-    await saveScreenshot(repaintKey, tester, '$outDir\\03_person_detail_screen.png');
+    await saveScreenshot(repaintKey, tester, '$outDir${sep}03_person_detail_screen.png');
 
     // 4. Settle Modal
     await tester.tap(find.byIcon(Icons.check_circle_outline).first);
     await tester.pumpAndSettle();
-    await saveScreenshot(repaintKey, tester, '$outDir\\04_settle_modal.png');
+    await saveScreenshot(repaintKey, tester, '$outDir${sep}04_settle_modal.png');
 
     // Dismiss Settle Modal
     Navigator.of(tester.element(find.byType(SettleModal))).pop();
@@ -146,7 +156,7 @@ void main() {
     // 5. Settings Screen
     await tester.tap(find.byIcon(Icons.settings_outlined));
     await tester.pumpAndSettle();
-    await saveScreenshot(repaintKey, tester, '$outDir\\05_settings_screen.png');
+    await saveScreenshot(repaintKey, tester, '$outDir${sep}05_settings_screen.png');
 
     // 6. Voice Sheet
     // Show VoiceSheet directly on a dark backdrop
@@ -178,22 +188,24 @@ void main() {
     );
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
-    await saveScreenshot(voiceRepaintKey, tester, '$outDir\\06_voice_sheet.png');
+    await saveScreenshot(voiceRepaintKey, tester, '$outDir${sep}06_voice_sheet.png');
 
-    // Copy to artifact directory
-    final names = [
-      'home_screen.png',
-      'people_screen.png',
-      'person_detail_screen.png',
-      'settle_modal.png',
-      'settings_screen.png',
-      'voice_sheet.png',
-    ];
-    for (int i = 1; i <= 6; i++) {
-      final name = '0${i}_${names[i - 1]}';
-      final src = File('$outDir\\$name');
-      if (src.existsSync()) {
-        src.copySync('$artifactDir\\$name');
+    // Copy to artifact directory when running in the local dev environment
+    if (!isCi && Directory(artifactDir).existsSync()) {
+      final names = [
+        'home_screen.png',
+        'people_screen.png',
+        'person_detail_screen.png',
+        'settle_modal.png',
+        'settings_screen.png',
+        'voice_sheet.png',
+      ];
+      for (int i = 1; i <= 6; i++) {
+        final name = '0${i}_${names[i - 1]}';
+        final src = File('$outDir$sep$name');
+        if (src.existsSync()) {
+          src.copySync('$artifactDir$sep$name');
+        }
       }
     }
   });
