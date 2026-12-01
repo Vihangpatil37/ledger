@@ -154,17 +154,6 @@ class EntriesDao extends DatabaseAccessor<AppDatabase> with _$EntriesDaoMixin {
     );
   }
 
-  /// Restores all entries for a specific person.
-  Future<int> restoreEntriesForPerson(String personId) {
-    return (update(entriesTable)..where((tbl) => tbl.personId.equals(personId)))
-        .write(
-      const EntriesTableCompanion(
-        deletedAt: Value(null),
-        deletedBatch: Value(null),
-      ),
-    );
-  }
-
   /// Permanently removes a single entry.
   Future<int> hardDeleteEntry(String id) {
     return (delete(entriesTable)..where((tbl) => tbl.id.equals(id))).go();

@@ -5,7 +5,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../core/dates.dart';
 import '../../core/phone.dart';
 import '../../core/theme.dart';
+import '../../domain/models/enums.dart' as domain_enums;
+import '../../domain/models/profile_model.dart';
+import '../../domain/services/whatsapp_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/whatsapp_language_picker.dart';
 import '../entry/entry_form_sheet.dart';
 import '../models/ui_models.dart';
 import '../people/add_person_dialog.dart';
@@ -16,11 +20,10 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   Future<void> _launchWhatsApp(BuildContext context, WidgetRef ref, FollowUpQueueItem item) async {
-    ref.read(peopleProvider.notifier).recordReminded(item.personId);
-
     if (item.phone == null || item.phone!.isEmpty) {
+      final l10n = AppLocalizations.of(context);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No phone number saved for contact')),
+        SnackBar(content: Text(l10n?.error_noPhone ?? 'No phone number saved for contact')),
       );
       return;
     }
@@ -28,13 +31,53 @@ class HomeScreen extends ConsumerWidget {
     final digits = PhoneUtils.toWaMeDigits(item.phone);
     if (digits == null) return;
 
-    final msg = Uri.encodeComponent(
-      'Namaste ${item.name}, this is a reminder from Khata regarding your pending balance of ${item.formattedBalance}. Please settle at your earliest convenience.',
+    final selectedLang = await showWhatsAppLanguagePicker(
+      context,
+      currentLanguageCode: ref.read(localeProvider).languageCode,
     );
+    if (selectedLang == null) return;
+
+    final profileData = ref.read(profileProvider);
+    final profileModel = ProfileModel(
+      id: 'default',
+      shopName: profileData.shopName,
+      upiId: profileData.upiId,
+      upiName: profileData.upiName,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+
+    domain_enums.FollowUpUrgency domainUrgency;
+    switch (item.urgency) {
+      case FollowUpUrgency.brokenPromise:
+        domainUrgency = domain_enums.FollowUpUrgency.brokenPromise;
+        break;
+      case FollowUpUrgency.overdue:
+        domainUrgency = domain_enums.FollowUpUrgency.overdue;
+        break;
+      case FollowUpUrgency.dueToday:
+        domainUrgency = domain_enums.FollowUpUrgency.dueToday;
+        break;
+      case FollowUpUrgency.dueSoon:
+        domainUrgency = domain_enums.FollowUpUrgency.dueSoon;
+        break;
+    }
+
+    final rawMsg = WhatsAppService.buildFollowUpMessage(
+      customerName: item.name,
+      balancePaise: item.balancePaise,
+      urgency: domainUrgency,
+      promiseDate: item.promiseDate,
+      profile: profileModel,
+      languageCode: selectedLang,
+    );
+
+    final msg = Uri.encodeComponent(rawMsg);
     final url = Uri.parse('https://wa.me/$digits?text=$msg');
 
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
+      ref.read(peopleProvider.notifier).recordReminded(item.personId);
     }
   }
 
@@ -52,9 +95,36 @@ class HomeScreen extends ConsumerWidget {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              profile.shopName,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'Ledger',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                if (profile.shopName.trim().isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                      decoration: BoxDecoration(
+                        color: colors.focus.withAlpha(25),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: colors.focus.withAlpha(70), width: 1),
+                      ),
+                      child: Text(
+                        profile.shopName.trim(),
+                        style: TextStyle(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: colors.focus,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
             Text(
               'Today: $todayStr',
@@ -72,7 +142,10 @@ class HomeScreen extends ConsumerWidget {
         ],
       ),
       body: RefreshIndicator(
-        onRefresh: () async {},
+        onRefresh: () async {
+          await ref.read(peopleProvider.notifier).loadFromDb();
+          await ref.read(entriesProvider.notifier).loadFromDb();
+        },
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
           child: Column(
@@ -326,12 +399,17 @@ class _TotalsCard extends StatelessWidget {
                         style: TextStyle(fontSize: 12, color: colors.ink.withAlpha(160)),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        summary.formattedYoullGet,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: colors.debit,
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        child: Text(
+                          summary.formattedYoullGet,
+                          key: ValueKey(summary.formattedYoullGet),
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: colors.debit,
+                            fontFeatures: KhataTheme.tabularFigures,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -353,12 +431,17 @@ class _TotalsCard extends StatelessWidget {
                         style: TextStyle(fontSize: 12, color: colors.ink.withAlpha(160)),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        summary.formattedYoullGive,
-                        style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: colors.credit,
+                      AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 220),
+                        child: Text(
+                          summary.formattedYoullGive,
+                          key: ValueKey(summary.formattedYoullGive),
+                          style: TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: colors.credit,
+                            fontFeatures: KhataTheme.tabularFigures,
+                          ),
                         ),
                       ),
                       const SizedBox(height: 2),
@@ -386,12 +469,17 @@ class _TotalsCard extends StatelessWidget {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Text(
-                  summary.formattedNetBalance,
-                  style: TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                    color: summary.netBalancePaise >= 0 ? colors.debit : colors.credit,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  child: Text(
+                    summary.formattedNetBalance,
+                    key: ValueKey(summary.formattedNetBalance),
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.bold,
+                      color: summary.netBalancePaise >= 0 ? colors.debit : colors.credit,
+                      fontFeatures: KhataTheme.tabularFigures,
+                    ),
                   ),
                 ),
               ],

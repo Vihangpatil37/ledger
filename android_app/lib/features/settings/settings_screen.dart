@@ -3,10 +3,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../core/dates.dart';
 import '../../core/theme.dart';
+import '../../domain/services/backup_service.dart';
+import '../../domain/services/update_service.dart';
 import '../../l10n/app_localizations.dart';
-import '../models/ui_models.dart';
 import '../providers.dart';
 
 /// Screen for managing application preferences: Language, ThemeMode, Shop Profile, UPI, BYO Groq Key, and Backups.
@@ -22,7 +24,60 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late TextEditingController _upiIdController;
   late TextEditingController _upiNameController;
   late TextEditingController _groqKeyController;
+  late TextEditingController _proxyUrlController;
   bool _obscureGroqKey = true;
+  bool _checkingUpdates = false;
+
+  Future<void> _checkForUpdates() async {
+    if (_checkingUpdates) return;
+    setState(() => _checkingUpdates = true);
+    try {
+      final result = await UpdateService().checkForUpdates();
+      if (!mounted) return;
+      if (result.isFailure) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(result.errorOrNull?.message ?? 'Update check failed')),
+        );
+        return;
+      }
+      final info = result.dataOrNull!;
+      if (!info.hasUpdate) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('You are on the latest version (v${info.currentVersion}) ✓')),
+        );
+        return;
+      }
+      final targetUrl = info.apkDownloadUrl ?? info.releaseUrl;
+      final download = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text('Update Available (v${info.latestVersion})'),
+          content: Text(
+            'A newer version v${info.latestVersion} is available on GitHub (current: v${info.currentVersion}).\n\n'
+            'Download and install the new APK?',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Later'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Download APK'),
+            ),
+          ],
+        ),
+      );
+      if (download == true) {
+        final uri = Uri.parse(targetUrl);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+        }
+      }
+    } finally {
+      if (mounted) setState(() => _checkingUpdates = false);
+    }
+  }
 
   @override
   void initState() {
@@ -32,6 +87,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _upiIdController = TextEditingController(text: profile.upiId ?? '');
     _upiNameController = TextEditingController(text: profile.upiName ?? '');
     _groqKeyController = TextEditingController(text: profile.byoGroqKey ?? '');
+    _proxyUrlController = TextEditingController(text: profile.proxyBaseUrl ?? '');
   }
 
   @override
@@ -40,16 +96,34 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _upiIdController.dispose();
     _upiNameController.dispose();
     _groqKeyController.dispose();
+    _proxyUrlController.dispose();
     super.dispose();
   }
 
   void _saveProfile() {
     final l10n = AppLocalizations.of(context)!;
+    final proxyText = _proxyUrlController.text.trim();
+    if (proxyText.isNotEmpty && !proxyText.toLowerCase().startsWith('https://')) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Voice Proxy URL must start with https://')),
+      );
+      return;
+    }
+
+    final upiIdText = _upiIdController.text.trim();
+    final upiNameText = _upiNameController.text.trim();
+    final groqKeyText = _groqKeyController.text.trim();
+
     ref.read(profileProvider.notifier).update(
       shopName: _shopNameController.text.trim().isEmpty ? 'Personal Khata' : _shopNameController.text.trim(),
-      upiId: _upiIdController.text.trim().isEmpty ? null : _upiIdController.text.trim(),
-      upiName: _upiNameController.text.trim().isEmpty ? null : _upiNameController.text.trim(),
-      byoGroqKey: _groqKeyController.text.trim().isEmpty ? null : _groqKeyController.text.trim(),
+      upiId: upiIdText.isEmpty ? null : upiIdText,
+      upiName: upiNameText.isEmpty ? null : upiNameText,
+      byoGroqKey: groqKeyText.isEmpty ? null : groqKeyText,
+      proxyBaseUrl: proxyText.isEmpty ? null : proxyText,
+      clearUpiId: upiIdText.isEmpty,
+      clearUpiName: upiNameText.isEmpty,
+      clearByoGroqKey: groqKeyText.isEmpty,
+      clearProxyBaseUrl: proxyText.isEmpty,
     );
 
     ScaffoldMessenger.of(context).showSnackBar(
@@ -58,38 +132,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   }
 
   Future<void> _exportJsonBackup() async {
-    final people = ref.read(peopleProvider);
-    final entries = ref.read(entriesProvider);
-    final profile = ref.read(profileProvider);
-
-    final backup = {
-      'version': 'chai_ledger_backup_v2',
-      'exportedAt': Dates.todayIst(),
-      'owner': {
-        'shopName': profile.shopName,
-        'upiId': profile.upiId,
-        'upiName': profile.upiName,
-      },
-      'people': people.map((p) => {
-        'id': p.id,
-        'name': p.name,
-        'phone': p.phone,
-        'promiseDate': p.promiseDate,
-        'promiseNote': p.promiseNote,
-      }).toList(),
-      'entries': entries.map((e) => {
-        'id': e.id,
-        'personId': e.personId,
-        'personName': e.personName,
-        'type': e.type == EntryType.gave ? 'GAVE' : 'RECEIVED',
-        'amountPaise': e.amountPaise,
-        'note': e.note,
-        'dueDate': e.dueDate,
-        'createdAt': e.createdAt,
-      }).toList(),
-    };
-
-    final jsonStr = const JsonEncoder.withIndent('  ').convert(backup);
+    final svc = ref.read(backupServiceProvider);
+    final jsonStr = await svc.exportJsonV1();
 
     await Share.share(
       jsonStr,
@@ -107,8 +151,30 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       if (files.isNotEmpty) {
         final bytes = await files.first.readAsBytes();
         final content = utf8.decode(bytes);
-        final data = jsonDecode(content) as Map<String, dynamic>;
-        _applyBackupData(data);
+        final svc = ref.read(backupServiceProvider);
+        final result = await svc.importJson(content);
+        if (result.isSuccess) {
+          final res = result.dataOrNull!;
+          await ref.read(peopleProvider.notifier).loadFromDb();
+          await ref.read(entriesProvider.notifier).loadFromDb();
+          await ref.read(profileProvider.notifier).loadFromDb();
+
+          final profile = ref.read(profileProvider);
+          if (mounted) {
+            _shopNameController.text = profile.shopName;
+            _upiIdController.text = profile.upiId ?? '';
+            _upiNameController.text = profile.upiName ?? '';
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Backup restored: ${res.peopleCount} contacts, ${res.entriesCount} entries ✓')),
+            );
+          }
+        } else {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Restore failed: ${result.errorOrNull?.message}')),
+            );
+          }
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -119,40 +185,61 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  void _applyBackupData(Map<String, dynamic> data) {
-    if (data['owner'] != null) {
-      final owner = data['owner'] as Map<String, dynamic>;
-      ref.read(profileProvider.notifier).update(
-        shopName: owner['shopName'] as String?,
-        upiId: owner['upiId'] as String?,
-        upiName: owner['upiName'] as String?,
-      );
-      if (mounted) {
-        _shopNameController.text = owner['shopName'] ?? '';
-        _upiIdController.text = owner['upiId'] ?? '';
-        _upiNameController.text = owner['upiName'] ?? '';
-      }
-    }
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Backup restored successfully ✓')),
-      );
-    }
-  }
-
   Future<void> _importCsv() async {
     try {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['csv'],
+        allowedExtensions: ['csv', 'txt'],
       );
 
       if (files.isNotEmpty) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('CSV file selected for import ✓')),
-          );
+        final bytes = await files.first.readAsBytes();
+        final content = utf8.decode(bytes);
+        final svc = ref.read(backupServiceProvider);
+        final preview = BackupService.importCsv(content);
+
+        if (!mounted) return;
+
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Confirm CSV Import'),
+            content: Text(
+              'Found ${preview.totalRows} rows:\n'
+              '• ${preview.validCount} valid transactions\n'
+              '• ${preview.errorCount} skipped / invalid rows\n\n'
+              'Do you want to import ${preview.validCount} transactions into your Khata?',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: const Text('Import'),
+              ),
+            ],
+          ),
+        );
+
+        if (confirmed == true) {
+          final result = await svc.commitCsvImport(preview);
+          if (result.isSuccess) {
+            await ref.read(peopleProvider.notifier).loadFromDb();
+            await ref.read(entriesProvider.notifier).loadFromDb();
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Imported ${result.dataOrNull} transactions successfully ✓')),
+              );
+            }
+          } else {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Import failed: ${result.errorOrNull?.message}')),
+              );
+            }
+          }
         }
       }
     } catch (e) {
@@ -169,7 +256,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final colors = Theme.of(context).extension<KhataColors>() ?? KhataColors.light;
     final l10n = AppLocalizations.of(context)!;
     final themeMode = ref.watch(themeModeProvider);
-    final locale = ref.watch(localeProvider);
 
     return Scaffold(
       backgroundColor: colors.paper,
@@ -199,21 +285,27 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Row(
                 children: [
                   _LanguageTab(
+                    label: l10n.settings_languageSystem,
+                    isSelected: ref.watch(profileProvider).language == 'system',
+                    onTap: () => ref.read(profileProvider.notifier).update(language: 'system'),
+                    colors: colors,
+                  ),
+                  _LanguageTab(
                     label: 'English',
-                    isSelected: locale.languageCode == 'en',
-                    onTap: () => ref.read(localeProvider.notifier).state = const Locale('en'),
+                    isSelected: ref.watch(profileProvider).language == 'en',
+                    onTap: () => ref.read(profileProvider.notifier).update(language: 'en'),
                     colors: colors,
                   ),
                   _LanguageTab(
-                    label: 'हिन्दी (Hindi)',
-                    isSelected: locale.languageCode == 'hi',
-                    onTap: () => ref.read(localeProvider.notifier).state = const Locale('hi'),
+                    label: 'हिन्दी',
+                    isSelected: ref.watch(profileProvider).language == 'hi',
+                    onTap: () => ref.read(profileProvider.notifier).update(language: 'hi'),
                     colors: colors,
                   ),
                   _LanguageTab(
-                    label: 'ગુજરાતી (Gujarati)',
-                    isSelected: locale.languageCode == 'gu',
-                    onTap: () => ref.read(localeProvider.notifier).state = const Locale('gu'),
+                    label: 'ગુજરાતી',
+                    isSelected: ref.watch(profileProvider).language == 'gu',
+                    onTap: () => ref.read(profileProvider.notifier).update(language: 'gu'),
                     colors: colors,
                   ),
                 ],
@@ -263,10 +355,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 24),
 
-            // 3. Shop & Profile
+            // 3. Ledger Profile & Custom Subtitle
             _SectionHeader(
-              title: 'Shop / Khata Profile',
-              subtitle: 'Customize your business name and details',
+              title: 'Ledger Profile / Subtitle',
+              subtitle: 'Customize subtitle for header, reminders, and statements',
               colors: colors,
             ),
             const SizedBox(height: 8),
@@ -285,10 +377,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       controller: _shopNameController,
                       style: TextStyle(color: colors.ink),
                       decoration: InputDecoration(
-                        labelText: 'Shop / Business Name',
-                        hintText: 'e.g. Rajesh Tea Stall',
+                        labelText: 'App Subtitle / Purpose',
+                        hintText: 'e.g. Sharma Auto Garage, Friends Ledger, Apex Corp, Personal Khata',
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
-                        prefixIcon: const Icon(Icons.storefront_outlined),
+                        prefixIcon: const Icon(Icons.bookmark_outline),
                       ),
                     ),
                   ],
@@ -390,6 +482,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       ),
                     ),
                     const SizedBox(height: 12),
+                    TextField(
+                      controller: _proxyUrlController,
+                      style: TextStyle(color: colors.ink),
+                      decoration: InputDecoration(
+                        labelText: l10n.settings_proxyUrl,
+                        hintText: l10n.settings_proxyUrlHint,
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+                        prefixIcon: const Icon(Icons.cloud_outlined),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
                     SizedBox(
                       width: double.infinity,
                       child: OutlinedButton(
@@ -400,7 +503,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                           padding: const EdgeInsets.symmetric(vertical: 12),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
-                        child: const Text('Save Groq Key'),
+                        child: Text(l10n.settings_saveGroqKey),
                       ),
                     ),
                   ],
@@ -412,7 +515,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             // 6. Data Backup & Migration
             _SectionHeader(
               title: l10n.backup_title,
-              subtitle: 'Safeguard your ledger data or transfer between devices',
+              subtitle: l10n.backup_subtitle,
               colors: colors,
             ),
             const SizedBox(height: 8),
@@ -430,7 +533,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ListTile(
                       leading: const Icon(Icons.download_outlined),
                       title: Text(l10n.backup_exportBtn, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: const Text('Save encrypted JSON backup'),
+                      subtitle: Text(l10n.backup_exportSubtitle),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _exportJsonBackup,
                     ),
@@ -438,7 +541,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ListTile(
                       leading: const Icon(Icons.upload_file_outlined),
                       title: Text(l10n.backup_restoreBtn, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: const Text('Restore from v1 or v2 JSON backup'),
+                      subtitle: Text(l10n.backup_restoreSubtitle),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _restoreJsonBackup,
                     ),
@@ -446,12 +549,38 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ListTile(
                       leading: const Icon(Icons.table_chart_outlined),
                       title: Text(l10n.backup_csvBtn, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: const Text('Import contacts & transactions from paper CSV'),
+                      subtitle: Text(l10n.backup_csvSubtitle),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _importCsv,
                     ),
                   ],
                 ),
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // 7. App Version & GitHub Updates
+            _SectionHeader(
+              title: l10n.settings_updatesTitle,
+              subtitle: 'Version ${UpdateService.currentVersion} · GitHub Releases',
+              colors: colors,
+            ),
+            const SizedBox(height: 8),
+            Card(
+              elevation: 0,
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                side: BorderSide(color: colors.rule),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: ListTile(
+                leading: const Icon(Icons.system_update_outlined),
+                title: Text(l10n.settings_checkUpdates, style: const TextStyle(fontWeight: FontWeight.bold)),
+                subtitle: const Text('github.com/Vihangpatil37/ledger-app'),
+                trailing: _checkingUpdates
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2))
+                    : const Icon(Icons.open_in_new, size: 18),
+                onTap: _checkingUpdates ? null : _checkForUpdates,
               ),
             ),
             const SizedBox(height: 32),

@@ -229,14 +229,16 @@ class ProfileData {
   final String? byoGroqKey;
   final String language;
   final String themeMode;
+  final String? proxyBaseUrl;
 
   const ProfileData({
     this.shopName = 'Personal Khata',
     this.upiId,
     this.upiName,
     this.byoGroqKey,
-    this.language = 'en',
+    this.language = 'system',
     this.themeMode = 'system',
+    this.proxyBaseUrl,
   });
 
   ProfileData copyWith({
@@ -246,14 +248,20 @@ class ProfileData {
     String? byoGroqKey,
     String? language,
     String? themeMode,
+    String? proxyBaseUrl,
+    bool clearUpiId = false,
+    bool clearUpiName = false,
+    bool clearByoGroqKey = false,
+    bool clearProxyBaseUrl = false,
   }) {
     return ProfileData(
       shopName: shopName ?? this.shopName,
-      upiId: upiId ?? this.upiId,
-      upiName: upiName ?? this.upiName,
-      byoGroqKey: byoGroqKey ?? this.byoGroqKey,
+      upiId: clearUpiId ? null : (upiId ?? this.upiId),
+      upiName: clearUpiName ? null : (upiName ?? this.upiName),
+      byoGroqKey: clearByoGroqKey ? null : (byoGroqKey ?? this.byoGroqKey),
       language: language ?? this.language,
       themeMode: themeMode ?? this.themeMode,
+      proxyBaseUrl: clearProxyBaseUrl ? null : (proxyBaseUrl ?? this.proxyBaseUrl),
     );
   }
 }

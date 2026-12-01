@@ -42,18 +42,16 @@ class TrashService {
     for (final person in deletedPeople) {
       if (person.deletedAt == null) continue;
       final daysLeft = getDaysLeft(person.deletedAt!, referenceDate);
-      if (daysLeft <= retentionDays) {
-        items.add(
-          TrashItem(
-            id: person.id,
-            type: TrashItemType.person,
-            name: person.name,
-            details: person.phone,
-            deletedAt: person.deletedAt!,
-            daysLeft: daysLeft,
-          ),
-        );
-      }
+      items.add(
+        TrashItem(
+          id: person.id,
+          type: TrashItemType.person,
+          name: person.name,
+          details: person.phone,
+          deletedAt: person.deletedAt!,
+          daysLeft: daysLeft,
+        ),
+      );
     }
 
     // Lookup contact names for deleted entries
@@ -69,26 +67,24 @@ class TrashService {
     for (final entry in deletedEntries) {
       if (entry.deletedAt == null) continue;
       final daysLeft = getDaysLeft(entry.deletedAt!, referenceDate);
-      if (daysLeft <= retentionDays) {
-        final personName = personMap[entry.personId] ?? 'Contact';
-        final typeLabel = entry.type == EntryType.gave ? 'Udhar' : 'Jama';
-        final name = (entry.note != null && entry.note!.trim().isNotEmpty)
-            ? entry.note!.trim()
-            : '$typeLabel ($personName)';
+      final personName = personMap[entry.personId] ?? 'Contact';
+      final typeLabel = entry.type == EntryType.gave ? 'Udhar' : 'Jama';
+      final name = (entry.note != null && entry.note!.trim().isNotEmpty)
+          ? entry.note!.trim()
+          : '$typeLabel ($personName)';
 
-        items.add(
-          TrashItem(
-            id: entry.id,
-            type: TrashItemType.entry,
-            name: name,
-            details: personName,
-            amountPaise: entry.amountPaise,
-            deletedAt: entry.deletedAt!,
-            daysLeft: daysLeft,
-            personId: entry.personId,
-          ),
-        );
-      }
+      items.add(
+        TrashItem(
+          id: entry.id,
+          type: TrashItemType.entry,
+          name: name,
+          details: personName,
+          amountPaise: entry.amountPaise,
+          deletedAt: entry.deletedAt!,
+          daysLeft: daysLeft,
+          personId: entry.personId,
+        ),
+      );
     }
 
     // Sort newest deletion first

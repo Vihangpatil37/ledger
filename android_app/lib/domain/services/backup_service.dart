@@ -535,6 +535,64 @@ class BackupService {
     );
   }
 
+  /// Parses CSV text and returns a validation preview.
+  CsvImportPreview parseCsv(String csvText) => importCsv(csvText);
+
+  /// Commits valid rows from a CSV preview into the ledger database.
+  Future<Result<int, DomainError>> commitCsvImport(CsvImportPreview preview) async {
+    try {
+      final existingPeople = await _personRepo.getAllActivePeople();
+      final byPhone = <String, PersonModel>{};
+      final byName = <String, PersonModel>{};
+      for (final p in existingPeople) {
+        if (p.phone != null) byPhone[p.phone!] = p;
+        byName[p.name.trim().toLowerCase()] = p;
+      }
+
+      int insertedCount = 0;
+      for (final row in preview.rows) {
+        if (!row.isValid) continue;
+
+        PersonModel? person;
+        if (row.phone != null && byPhone.containsKey(row.phone!)) {
+          person = byPhone[row.phone!];
+        } else if (byName.containsKey(row.name.trim().toLowerCase())) {
+          person = byName[row.name.trim().toLowerCase()];
+        }
+
+        if (person == null) {
+          final now = DateTime.now();
+          person = PersonModel(
+            id: Ids.newId(),
+            name: row.name.trim(),
+            phone: row.phone,
+            createdAt: now,
+            updatedAt: now,
+          );
+          await _personRepo.insertPerson(person);
+          if (row.phone != null) byPhone[row.phone!] = person;
+          byName[row.name.trim().toLowerCase()] = person;
+        }
+
+        final entry = EntryModel(
+          id: Ids.newId(),
+          personId: person.id,
+          type: row.type,
+          amountPaise: row.amountPaise,
+          note: row.note,
+          dueDate: row.dueDate,
+          createdAt: DateTime.now(),
+        );
+        await _entryRepo.insertEntry(entry);
+        insertedCount++;
+      }
+
+      return Success(insertedCount);
+    } catch (e) {
+      return Failure(DatabaseError('CSV commit failed: $e'));
+    }
+  }
+
   /// Parses RFC 4180 single line handling quotes.
   static List<String> _parseCsvLine(String line) {
     final result = <String>[];

@@ -267,17 +267,19 @@ class VoiceController extends Notifier<VoiceState> {
         throw const OfflineGatewayException('Voice needs internet. Add the entry manually.');
       }
 
-      // Build vocabulary prompt conditioning from active customer contacts (up to 50)
-      final allContacts = ref.read(peopleProvider);
-      final top50Names = allContacts.take(50).map((c) => c.name).join(', ');
-      final promptConditioning =
-          'Khata ledger: $top50Names, udhar, jama, baki, diya, rupaye, chai, biskut';
-
-      // Gateway Precedence: ByoKeyGateway -> ProxyGateway -> offline fallback
+      // Build 3-language vocabulary prompt conditioning from custom subtitle and active customer contacts (up to 35)
       final profile = ref.read(profileProvider);
+      final subtitle = profile.shopName.trim();
+      final allContacts = ref.read(peopleProvider);
+      final topNames = allContacts.take(35).map((c) => c.name).join(', ');
+      final promptConditioning = 'Ledger Khata: $subtitle, $topNames, '
+          'servicing, repair, rent, salary, vendor, parts, bill, '
+          'udhar, jama, baki, diya, mila, payment, transfer, rupaye, '
+          'આપ્યા, લીધા, મળ્યા, બાકી, જમા, ચૂકવ્યા, '
+          'दिए, मिले, आया, जमा, बाकी, सैलरी, किराया.';
       final gateway = TranscriptionGatewayResolver.resolve(
         byoGroqKey: profile.byoGroqKey,
-        proxyBaseUrl: proxyBaseUrl,
+        proxyBaseUrl: proxyBaseUrl ?? profile.proxyBaseUrl,
         proxyAppKey: proxyAppKey,
       );
 

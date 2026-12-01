@@ -686,4 +686,53 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get settle_qr_title => 'ચૂકવવા માટે UPI QR સ્કેન કરો';
+
+  @override
+  String get backup_subtitle =>
+      'તમારા ખાતા ડેટાને સુરક્ષિત કરો અથવા ઉપકરણો વચ્ચે સ્થાનાંતરિત કરો';
+
+  @override
+  String get backup_exportSubtitle => 'એન્ક્રિપ્ટેડ JSON બેકઅપ સાચવો';
+
+  @override
+  String get backup_restoreSubtitle =>
+      'v1 અથવા v2 JSON બેકઅપમાંથી પુનઃસ્થાપિત કરો';
+
+  @override
+  String get backup_csvSubtitle =>
+      'પેપર CSV માંથી સંપર્કો અને વ્યવહારો આયાત કરો';
+
+  @override
+  String get error_noPhone => 'સંપર્ક માટે કોઈ ફોન નંબર સાચવેલ નથી';
+
+  @override
+  String get settings_saveGroqKey => 'Groq કી સાચવો';
+
+  @override
+  String get settings_proxyUrl => 'વોઇસ પ્રોક્સી URL (વૈકલ્પિક)';
+
+  @override
+  String get settings_proxyUrlHint => 'https://...';
+
+  @override
+  String get form_pickFromContacts => 'કોન્ટેક્ટ્સમાંથી પસંદ કરો';
+
+  @override
+  String get form_contactsPermissionDenied =>
+      'કોન્ટેક્ટ્સની પરવાનગી નકારી. તમે વિગતો જાતે દાખલ કરી શકો છો.';
+
+  @override
+  String get form_choosePhoneNumber => 'ફોન નંબર પસંદ કરો';
+
+  @override
+  String get settings_languageSystem => 'ફોનની ભાષા';
+
+  @override
+  String get whatsapp_chooseLanguage => 'WhatsApp સંદેશની ભાષા પસંદ કરો';
+
+  @override
+  String get settings_updatesTitle => 'એપ વર્ઝન અને અપડેટ્સ';
+
+  @override
+  String get settings_checkUpdates => 'GitHub પર અપડેટ્સ તપાસો';
 }

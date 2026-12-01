@@ -30,6 +30,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
     with SingleTickerProviderStateMixin {
   late AnimationController _pulseController;
   late Animation<double> _pulseAnimation;
+  TextEditingController? _amountController;
 
   @override
   void initState() {
@@ -52,6 +53,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
   @override
   void dispose() {
     _pulseController.dispose();
+    _amountController?.dispose();
     super.dispose();
   }
 
@@ -296,8 +298,13 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
   ) {
     final intent = state.parsedIntent;
     final selectedPerson = state.selectedCustomer;
-    final amountPaise = intent?.amountPaise ?? 0;
+    final parsedPaise = intent?.amountPaise ?? 0;
     final isGave = intent?.type == EntryType.gave;
+
+    _amountController ??= TextEditingController(
+      text: parsedPaise > 0 ? Money.formatPaise(parsedPaise) : '',
+    );
+    final currentPaise = Money.tryParsePaise(_amountController!.text) ?? parsedPaise;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -386,14 +393,31 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
                     ),
                   ),
 
-                  // Amount
-                  Text(
-                    Money.formatInr(amountPaise),
-                    style: TextStyle(
-                      fontFamily: 'DM Mono',
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: isGave ? colors.debit : colors.credit,
+                  // Editable Amount
+                  SizedBox(
+                    width: 140,
+                    child: TextField(
+                      controller: _amountController,
+                      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontFamily: 'DM Mono',
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: isGave ? colors.debit : colors.credit,
+                      ),
+                      decoration: InputDecoration(
+                        prefixText: '₹ ',
+                        prefixStyle: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: isGave ? colors.debit : colors.credit,
+                        ),
+                        isDense: true,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+                        border: OutlineInputBorder(borderRadius: BorderRadius.circular(8)),
+                      ),
+                      onChanged: (_) => setState(() {}),
                     ),
                   ),
                 ],
@@ -442,14 +466,14 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 14),
           ),
-          onPressed: selectedPerson == null || amountPaise <= 0
+          onPressed: selectedPerson == null || currentPaise <= 0
               ? null
               : () {
                   ref.read(entriesProvider.notifier).addEntry(
                         personId: selectedPerson.id,
                         personName: selectedPerson.name,
                         type: intent!.type,
-                        amountPaise: amountPaise,
+                        amountPaise: currentPaise,
                         note: intent.note,
                       );
 

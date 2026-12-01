@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
 import '../models/ui_models.dart';
 import '../providers.dart';
+import 'contact_picker_service.dart';
 
 /// Dialog for adding or editing a person/contact.
 class AddPersonDialog extends ConsumerStatefulWidget {
@@ -59,6 +60,21 @@ class _AddPersonDialogState extends ConsumerState<AddPersonDialog> {
       return;
     }
 
+    if (phone.isNotEmpty) {
+      final normalized = PhoneUtils.normalizeIndianPhone(phone);
+      final allPeople = ref.read(peopleProvider);
+      final duplicate = allPeople.where((p) =>
+          p.phone != null &&
+          PhoneUtils.normalizeIndianPhone(p.phone) == normalized &&
+          p.id != widget.personToEdit?.id).firstOrNull;
+      if (duplicate != null) {
+        setState(() {
+          _phoneError = 'Phone number already used by ${duplicate.name}';
+        });
+        return;
+      }
+    }
+
     if (widget.personToEdit != null) {
       ref.read(peopleProvider.notifier).updatePerson(
         widget.personToEdit!.id,
@@ -104,6 +120,66 @@ class _AddPersonDialogState extends ConsumerState<AddPersonDialog> {
     }
   }
 
+  Future<void> _pickFromContacts() async {
+    final l10n = AppLocalizations.of(context)!;
+    final result = await ref.read(contactPickerServiceProvider).pickContact();
+    if (!mounted) return;
+
+    if (result.status == ContactPickerStatus.permissionDenied) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.form_contactsPermissionDenied)),
+      );
+      return;
+    }
+
+    if (result.status != ContactPickerStatus.picked || result.contact == null) {
+      return;
+    }
+
+    final contact = result.contact!;
+    _nameController.text = contact.name.trim();
+
+    final validPhones = <String>[];
+    final seen = <String>{};
+    for (final raw in contact.phones) {
+      final normalized = PhoneUtils.normalizeIndianPhone(raw);
+      if (normalized != null && seen.add(normalized)) {
+        validPhones.add(normalized);
+      }
+    }
+
+    String? selectedPhone;
+    if (validPhones.length >= 2) {
+      selectedPhone = await showDialog<String>(
+        context: context,
+        builder: (ctx) => SimpleDialog(
+          title: Text(l10n.form_choosePhoneNumber),
+          children: [
+            for (final phone in validPhones)
+              SimpleDialogOption(
+                onPressed: () => Navigator.pop(ctx, phone),
+                child: Text(PhoneUtils.formatIndianPhone(phone)),
+              ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+    } else if (validPhones.length == 1) {
+      selectedPhone = validPhones.first;
+    } else {
+      selectedPhone = contact.phones
+          .firstWhere((p) => p.trim().isNotEmpty, orElse: () => '')
+          .trim();
+    }
+
+    if (selectedPhone != null) {
+      _phoneController.text = selectedPhone;
+    }
+    if (_phoneError != null) {
+      setState(() => _phoneError = null);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).extension<KhataColors>() ?? KhataColors.light;
@@ -128,7 +204,19 @@ class _AddPersonDialogState extends ConsumerState<AddPersonDialog> {
                 isEditing ? '' : l10n.form_addContactSubtitle,
                 style: TextStyle(color: colors.ink.withAlpha(160), fontSize: 13),
               ),
-              if (!isEditing) const SizedBox(height: 16),
+              if (!isEditing) ...[
+                const SizedBox(height: 12),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    key: const Key('pick_from_contacts_btn'),
+                    onPressed: _pickFromContacts,
+                    icon: const Icon(Icons.contacts_outlined),
+                    label: Text(l10n.form_pickFromContacts),
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
               TextFormField(
                 controller: _nameController,
                 autofocus: true,

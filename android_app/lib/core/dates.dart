@@ -55,6 +55,17 @@ class Dates {
     return DateTime.utc(parts[0], parts[1], parts[2]);
   }
 
+  /// Tries to parse YYYY-MM-DD into a UTC DateTime.
+  /// Returns `null` if invalid.
+  static DateTime? tryParseDate(String? dateStr) {
+    if (dateStr == null || !isValidDateString(dateStr)) return null;
+    try {
+      return parseDate(dateStr);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Returns true if [dueDateStr] is strictly in the past relative to today in IST.
   static bool isOverdue(String? dueDateStr, [DateTime? referenceDate]) {
     if (dueDateStr == null || dueDateStr.isEmpty) return false;

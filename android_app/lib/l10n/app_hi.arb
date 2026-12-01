@@ -219,5 +219,20 @@
   "trash_confirm_empty_message": "कचरा पेटी की सभी वस्तुएं स्थायी रूप से हटा दी जाएंगी। इसे पूर्ववत नहीं किया जा सकता।",
   "settle_split_half": "50% चुकता",
   "settle_split_full": "100% चुकता",
-  "settle_qr_title": "भुगतान के लिए UPI QR स्कैन करें"
+  "settle_qr_title": "भुगतान के लिए UPI QR स्कैन करें",
+  "backup_subtitle": "अपने खाता डेटा को सुरक्षित रखें या उपकरणों के बीच स्थानांतरित करें",
+  "backup_exportSubtitle": "एन्क्रिप्टेड JSON बैकअप सहेजें",
+  "backup_restoreSubtitle": "v1 या v2 JSON बैकअप से पुनर्स्थापित करें",
+  "backup_csvSubtitle": "कागजी CSV से संपर्क और लेनदेन आयात करें",
+  "error_noPhone": "संपर्क के लिए कोई फ़ोन नंबर सहेजा नहीं गया है",
+  "settings_saveGroqKey": "Groq कुंजी सहेजें",
+  "settings_proxyUrl": "वॉइस प्रॉक्सी URL (वैकल्पिक)",
+  "settings_proxyUrlHint": "https://...",
+  "form_pickFromContacts": "कॉन्टैक्ट्स से चुनें",
+  "form_contactsPermissionDenied": "कॉन्टैक्ट्स की अनुमति नहीं मिली। आप विवरण मैन्युअल रूप से दर्ज कर सकते हैं।",
+  "form_choosePhoneNumber": "फ़ोन नंबर चुनें",
+  "settings_languageSystem": "फ़ोन की भाषा",
+  "whatsapp_chooseLanguage": "WhatsApp संदेश की भाषा चुनें",
+  "settings_updatesTitle": "ऐप संस्करण और अपडेट",
+  "settings_checkUpdates": "GitHub पर अपडेट जांचें"
 }

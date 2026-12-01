@@ -219,5 +219,20 @@
   "trash_confirm_empty_message": "All items in the trash will be permanently deleted. This cannot be undone.",
   "settle_split_half": "50% Settle",
   "settle_split_full": "100% Settle",
-  "settle_qr_title": "Scan UPI QR to Pay"
+  "settle_qr_title": "Scan UPI QR to Pay",
+  "backup_subtitle": "Safeguard your ledger data or transfer between devices",
+  "backup_exportSubtitle": "Save encrypted JSON backup",
+  "backup_restoreSubtitle": "Restore from v1 or v2 JSON backup",
+  "backup_csvSubtitle": "Import contacts & transactions from paper CSV",
+  "error_noPhone": "No phone number saved for contact",
+  "settings_saveGroqKey": "Save Groq Key",
+  "settings_proxyUrl": "Voice Proxy URL (Optional)",
+  "settings_proxyUrlHint": "https://...",
+  "form_pickFromContacts": "Pick from contacts",
+  "form_contactsPermissionDenied": "Contacts permission denied. You can enter details manually.",
+  "form_choosePhoneNumber": "Choose phone number",
+  "settings_languageSystem": "Phone default",
+  "whatsapp_chooseLanguage": "Choose WhatsApp message language",
+  "settings_updatesTitle": "App Version & Updates",
+  "settings_checkUpdates": "Check for Updates on GitHub"
 }

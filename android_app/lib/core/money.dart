@@ -40,6 +40,17 @@ class Money {
     return total;
   }
 
+  /// Tries to parse a decimal rupee string into integer paise.
+  ///
+  /// Returns `null` if invalid or out of range.
+  static int? tryParsePaise(String input) {
+    try {
+      return parsePaise(input);
+    } catch (_) {
+      return null;
+    }
+  }
+
   /// Converts integer paise into a canonical 2-decimal rupee string (e.g. 125050 -> "1250.50").
   static String formatPaise(int paise) {
     final isNegative = paise < 0;

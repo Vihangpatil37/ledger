@@ -686,4 +686,52 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settle_qr_title => 'भुगतान के लिए UPI QR स्कैन करें';
+
+  @override
+  String get backup_subtitle =>
+      'अपने खाता डेटा को सुरक्षित रखें या उपकरणों के बीच स्थानांतरित करें';
+
+  @override
+  String get backup_exportSubtitle => 'एन्क्रिप्टेड JSON बैकअप सहेजें';
+
+  @override
+  String get backup_restoreSubtitle =>
+      'v1 या v2 JSON बैकअप से पुनर्स्थापित करें';
+
+  @override
+  String get backup_csvSubtitle => 'कागजी CSV से संपर्क और लेनदेन आयात करें';
+
+  @override
+  String get error_noPhone => 'संपर्क के लिए कोई फ़ोन नंबर सहेजा नहीं गया है';
+
+  @override
+  String get settings_saveGroqKey => 'Groq कुंजी सहेजें';
+
+  @override
+  String get settings_proxyUrl => 'वॉइस प्रॉक्सी URL (वैकल्पिक)';
+
+  @override
+  String get settings_proxyUrlHint => 'https://...';
+
+  @override
+  String get form_pickFromContacts => 'कॉन्टैक्ट्स से चुनें';
+
+  @override
+  String get form_contactsPermissionDenied =>
+      'कॉन्टैक्ट्स की अनुमति नहीं मिली। आप विवरण मैन्युअल रूप से दर्ज कर सकते हैं।';
+
+  @override
+  String get form_choosePhoneNumber => 'फ़ोन नंबर चुनें';
+
+  @override
+  String get settings_languageSystem => 'फ़ोन की भाषा';
+
+  @override
+  String get whatsapp_chooseLanguage => 'WhatsApp संदेश की भाषा चुनें';
+
+  @override
+  String get settings_updatesTitle => 'ऐप संस्करण और अपडेट';
+
+  @override
+  String get settings_checkUpdates => 'GitHub पर अपडेट जांचें';
 }

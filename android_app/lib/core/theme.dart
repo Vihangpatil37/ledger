@@ -112,12 +112,73 @@ class KhataColors extends ThemeExtension<KhataColors> {
 }
 
 class KhataTheme {
-  static ThemeData get lightTheme {
-    const khata = KhataColors.light;
+  static const List<FontFeature> tabularFigures = [FontFeature.tabularFigures()];
+
+  static ThemeData _buildTheme({
+    required Brightness brightness,
+    required ColorScheme colorScheme,
+    required KhataColors khata,
+  }) {
     return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.light,
+      brightness: brightness,
       scaffoldBackgroundColor: khata.paper,
+      colorScheme: colorScheme,
+      dividerColor: khata.rule,
+      extensions: [khata],
+      appBarTheme: AppBarTheme(
+        backgroundColor: khata.paper,
+        foregroundColor: khata.ink,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        iconTheme: IconThemeData(color: khata.ink),
+      ),
+      cardTheme: CardThemeData(
+        color: khata.surface,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          side: BorderSide(color: khata.rule),
+          borderRadius: BorderRadius.circular(12),
+        ),
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: khata.surface,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: khata.rule),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: khata.rule),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: khata.focus, width: 1.5),
+        ),
+      ),
+      elevatedButtonTheme: ElevatedButtonThemeData(
+        style: ElevatedButton.styleFrom(
+          backgroundColor: khata.ink,
+          foregroundColor: khata.paper,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: khata.surface,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+        ),
+      ),
+    );
+  }
+
+  static ThemeData get lightTheme {
+    const khata = KhataColors.light;
+    return _buildTheme(
+      brightness: Brightness.light,
+      khata: khata,
       colorScheme: ColorScheme.light(
         surface: khata.surface,
         onSurface: khata.ink,
@@ -127,32 +188,14 @@ class KhataTheme {
         error: khata.debit,
         outline: khata.rule,
       ),
-      dividerColor: khata.rule,
-      extensions: const [khata],
-      appBarTheme: AppBarTheme(
-        backgroundColor: khata.paper,
-        foregroundColor: khata.ink,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        iconTheme: IconThemeData(color: khata.ink),
-      ),
-      cardTheme: CardThemeData(
-        color: khata.surface,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: khata.rule),
-          borderRadius: BorderRadius.circular(12),
-        ),
-      ),
     );
   }
 
   static ThemeData get darkTheme {
     const khata = KhataColors.dark;
-    return ThemeData(
-      useMaterial3: true,
+    return _buildTheme(
       brightness: Brightness.dark,
-      scaffoldBackgroundColor: khata.paper,
+      khata: khata,
       colorScheme: ColorScheme.dark(
         surface: khata.surface,
         onSurface: khata.ink,
@@ -161,23 +204,6 @@ class KhataTheme {
         secondary: khata.focus,
         error: khata.debit,
         outline: khata.rule,
-      ),
-      dividerColor: khata.rule,
-      extensions: const [khata],
-      appBarTheme: AppBarTheme(
-        backgroundColor: khata.paper,
-        foregroundColor: khata.ink,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        iconTheme: IconThemeData(color: khata.ink),
-      ),
-      cardTheme: CardThemeData(
-        color: khata.surface,
-        elevation: 0,
-        shape: RoundedRectangleBorder(
-          side: BorderSide(color: khata.rule),
-          borderRadius: BorderRadius.circular(12),
-        ),
       ),
     );
   }

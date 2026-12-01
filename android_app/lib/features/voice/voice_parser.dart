@@ -103,8 +103,21 @@ class VoiceParser {
     MapEntry(RegExp(r'(?:^|[\s\p{P}])(?:paune\s+do|पौने\s+दो|પોણા\s+બે)\s+(?:hazaar|hazar|हज़ार|हजार|હજાર)(?=$|[\s\p{P}])', unicode: true, caseSensitive: false), 1750),
   ];
 
+  static const String _autoItems =
+      r'(?:car\s*servicing|car\s*service|bike\s*servicing|bike\s*service|wheel\s*alignment|clutch\s*plate|brake\s*pad|engine\s*oil|oil\s*change|spare\s*parts|labour\s*charge|servicing|service|repairing|repair|puncture|battery|filter|washing|labour|tyre|સર્વિસિંગ|રિપેરિંગ|ઓઇલ|ટાયર|પંચર|બેટરી|મજૂરી|બ્રેક\s*પેડ|સ્પેર\s*પાર્ટ્સ|વોશિંગ|ગાડી|બાઇક|सर्विसिंग|रिपेयरिंग|तेल|मोबिल|ब्रेक\s*पैड|टायर|पंचर|बैटरी|मजदूरी|लेबर|क्लच\s*प्लेट|वाशिंग|गाड़ी)';
+
+  static const String _flatmateItems =
+      r'(?:room\s*rent|electricity\s*bill|water\s*bill|movie\s*tickets|cab\s*fare|rent|dinner|lunch|movie|tickets|party|petrol|diesel|wifi|grocery|split|લાઇટ\s*બિલ|રૂમ\s*ભાડું|ભાડું|જમવાનું|પિક્ચર|પેટ્રોલ|કરિયાણું|પાર્ટી|ભાગ|रूम\s*रेंट|किराया|खाना|डिनर|पिक्चर|टिकट|पार्टी|पेट्रोल|बिजली\s*बिल|राशन|कंट्रीब्यूशन)';
+
+  static const String _vendorItems =
+      r'(?:vendor\s*payment|supplier\s*bill|salary\s*advance|office\s*expense|client\s*payment|salary|advance|invoice|freight|courier|વેન્ડર\s*પેમેન્ટ|પગાર|એડવાન્સ|ઇન્વોઇસ|સપ્લાયર|બિલ|ઓફિસ\s*ખર્ચ|वेंडर\s*पेमेंट|सप्लायर\s*बिल|सैलरी|पगार|तनख्वाह|इनवॉइस|एडवांस|ऑफिस\s*खर्च)';
+
+  static const String _retailItems =
+      r'(?:chai\s*sutta|cutting\s*chai|masala\s*chai|bun\s*maska|maska\s*bun|vada\s*pav|water\s*bottle|pani\s*bottle|chai|tea|cutting|coffee|samosa|samose|kachori|biskut|biscuit|sutta|cigarette|cigratte|paratha|maggi|sandwich|poha|cold\s*drink|chips|namkeen)';
+
   static const String _physicalItems =
-      r'(?:chai\s*sutta|cutting\s*chai|masala\s*chai|bun\s*maska|maska\s*bun|vada\s*pav|water\s*bottle|pani\s*bottle|chai|tea|cutting|coffee|samosa|samose|kachori|biskut|biscuit|sutta|cigarette|cigratte|advance|paratha|maggi|sandwich|poha|cold\s*drink|chips|namkeen)';
+      '(?:$_autoItems|$_flatmateItems|$_vendorItems|$_retailItems)';
+
   static const String _paymentModes = r'(?:online|cash|gpay|phonepe|paytm|upi)';
 
   static final RegExp _itemRegex = RegExp(
@@ -215,22 +228,27 @@ class VoiceParser {
           unicode: true,
         ).hasMatch(text) &&
         !RegExp(r'(?:maine|humne|hamne|મેં|मैंने|हमने)\s+.*(?:udhar|diya|aapya)', caseSensitive: false, unicode: true).hasMatch(text) &&
-        !RegExp(r'(?:^|[\s\p{P}])udhar\s+(?:diya|diye)', caseSensitive: false, unicode: true).hasMatch(text)) {
+        !RegExp(r'(?:^|[\s\p{P}])(?:udhar\s+diya|aapya)', caseSensitive: false, unicode: true).hasMatch(text)) {
       return EntryType.received;
     }
 
-    // Gujarati verbs: 'lidha' / 'lidhu' -> received, 'aapya' / 'aapiya' -> gave
-    final receivedRegex = RegExp(
-      r'(?:^|[\s\p{P}])(?:jama|aaya|aaye|mila|mile|received|receive|got|paid|payment|settle|settled|vasooli|wasuli|credit|credited|deposit|lidha|lidhu|जमा|आया|आए|मिला|मिले|पेमेंट|वसूल|वसूली|જમા|લીધા|વસૂલ|મળ્યા|આવ્યા)(?=$|[\s\p{P}])',
+    final gaveRegex = RegExp(
+      r'(?:^|[\s\p{P}])(?:udhar|udhaari|diya|diye|de\s+diya|baaki|baki|le\s+gaya|lena\s+hai|khata|likho|likh\s+do|gave|given|lent|due|borrowed|transfer|transferred|transfer\s+kiya|bheja|sent|chukavya|moklya|aapya|aapiya|aapyu|उधार|उधारी|दिया|दिए|दे\s+दिया|बाकी|ले\s+गया|लिखो|लिख\s+दो|भेजा|ट्रांसफर|આપ્યા|આપિયા|આપ્યું|ચૂકવ્યા|મોકલ્યા|બાકી|ઉધાર)(?=$|[\s\p{P}])',
       caseSensitive: false,
       unicode: true,
     );
 
-    final gaveRegex = RegExp(
-      r'(?:^|[\s\p{P}])(?:udhar|udhaari|diya|diye|de diya|baaki|baki|le gaya|lena hai|khata|likho|likh do|gave|given|lent|due|borrowed|aapya|aapiya|aapyu|उधार|उधारी|दिया|दिए|दे दिया|बाकी|ले गया|लिखो|लिख दो|આપ્યા|બાકી|ઉધાર)(?=$|[\s\p{P}])',
+    final receivedRegex = RegExp(
+      r'(?:^|[\s\p{P}])(?:jama|aaya|aaye|aavya|mila|mile|malya|malyo|received|receive|got|collected|settle|settled|vasooli|wasuli|credit|credited|deposit|lidha|lidhu|rokda|cash\s*aaya|payment\s*mila|paid\s*to\s*me|જમા|લીધા|લીધું|વસૂલ|મળ્યા|આવ્યા|રોકડા|जमा|आया|आए|मिला|मिले|पेमेंट\s*मिला|वसूल|वसूली)(?=$|[\s\p{P}])',
       caseSensitive: false,
       unicode: true,
     );
+
+    // Preposition cues e.g. "Got from X", "received from Suresh"
+    if (RegExp(r'(?:^|[\s\p{P}])(?:got|received)\s+.*?\s+from\b', caseSensitive: false).hasMatch(text) ||
+        RegExp(r'(?:^|[\s\p{P}])from\b', caseSensitive: false).hasMatch(text)) {
+      return EntryType.received;
+    }
 
     if (receivedRegex.hasMatch(text) &&
         !RegExp(r'(?:^|[\s\p{P}])udhar\s+diya(?=$|[\s\p{P}])', caseSensitive: false, unicode: true).hasMatch(text)) {
@@ -241,22 +259,51 @@ class VoiceParser {
       return EntryType.gave;
     }
 
-    // Preposition cues e.g. "Got from X", "from Rajesh"
-    if (RegExp(r'(?:^|[\s\p{P}])from\b', caseSensitive: false).hasMatch(text)) {
-      return EntryType.received;
-    }
-
-    // Default in chai ledger context is Udhar (GAVE)
+    // Default in ledger context is Udhar (GAVE)
     return EntryType.gave;
   }
 
   static ({String? note, String? matchedText}) _extractNote(String text) {
-    // English 'for ...' pattern e.g. 'for samosa'
-    final forMatch = RegExp(r'(?:^|[\s\p{P}])for\s+([a-zA-Z0-9\s]+)$', caseSensitive: false).firstMatch(text);
+    // 1. English 'for ...' pattern e.g. 'for car servicing', 'for samosa'
+    final forMatch = RegExp(
+      r'(?:^|[\s\p{P}])for\s+([a-zA-Z0-9\u0900-\u097F\u0A80-\u0AFF\s]+?)(?=\s+(?:to|from|by|\d|rs|rupaye|rupees|$)|$)',
+      caseSensitive: false,
+      unicode: true,
+    ).firstMatch(text);
     if (forMatch != null && forMatch.group(1)?.trim().isNotEmpty == true) {
       return (note: forMatch.group(1)!.trim(), matchedText: forMatch.group(0)!.trim());
     }
 
+    // 2. Hindi: "<Note> ke liye / के लिए" e.g. "Ramesh bhai ko car servicing ke liye 4500 diya"
+    final keLiyeMatch = RegExp(
+      r'(?:^|[\s\p{P}])([a-zA-Z0-9\u0900-\u097F\s]+?)\s+(?:ke\s+liye|के\s+लिए)(?=$|[\s\p{P}])',
+      caseSensitive: false,
+      unicode: true,
+    ).firstMatch(text);
+    if (keLiyeMatch != null && keLiyeMatch.group(1)?.trim().isNotEmpty == true) {
+      final rawCand = keLiyeMatch.group(1)!.trim();
+      final noteCand = rawCand.replaceAll(RegExp(r'^.*?\s+(?:ko|se|ne|को|से|ने)\s+', caseSensitive: false, unicode: true), '').trim();
+      if (noteCand.isNotEmpty && !isInvalidOrHonorificOnly(noteCand)) {
+        return (note: noteCand, matchedText: keLiyeMatch.group(0)!.trim());
+      }
+    }
+
+    // 3. Hindi/Gujarati: "<Note> ka / ki / mate / na / માટે / ના"
+    // e.g. "Suresh se room rent ka 6000 mila", "Ramesh bhai ne car servicing na 4500 aapya", "room rent na 7000 malya"
+    final prepNoteMatch = RegExp(
+      r'(?:^|[\s\p{P}])([a-zA-Z0-9\u0900-\u097F\u0A80-\u0AFF\s]+?)\s+(?:ka|ki|mate|na|का|की|માટે|ના)(?=$|[\s\p{P}])',
+      caseSensitive: false,
+      unicode: true,
+    ).firstMatch(text);
+    if (prepNoteMatch != null && prepNoteMatch.group(1)?.trim().isNotEmpty == true) {
+      final rawCand = prepNoteMatch.group(1)!.trim();
+      final noteCand = rawCand.replaceAll(RegExp(r'^.*?\s+(?:ko|se|ne|પાસેથી|pasethi|को|से|ने)\s+', caseSensitive: false, unicode: true), '').trim();
+      if (noteCand.isNotEmpty && !isInvalidOrHonorificOnly(noteCand)) {
+        return (note: noteCand, matchedText: prepNoteMatch.group(0)!.trim());
+      }
+    }
+
+    // 4. Physical / Industry items dictionary match (garage, flatmates, company/vendor, retail)
     final itemMatch = _itemRegex.firstMatch(text);
     if (itemMatch != null && itemMatch.group(0)?.trim().isNotEmpty == true) {
       final rawMatch = itemMatch.group(0)!.trim();
@@ -300,7 +347,7 @@ class VoiceParser {
 
       final totalRupees = u * multiplier;
       final paise = totalRupees * 100;
-      return (amountPaise: paise <= maxPaise ? paise : maxPaise, matchedText: multMatch.group(0)!.trim());
+      return (amountPaise: paise <= maxPaise ? paise : null, matchedText: multMatch.group(0)!.trim());
     }
 
     // 3. Digits with currency markers (₹50, 50 rs, 50 rupaye, etc.)
@@ -314,7 +361,7 @@ class VoiceParser {
       final val = double.tryParse(currMatch.group(1)!);
       if (val != null) {
         final paise = (val * 100).round();
-        return (amountPaise: paise <= maxPaise ? paise : maxPaise, matchedText: currMatch.group(0)!.trim());
+        return (amountPaise: paise <= maxPaise ? paise : null, matchedText: currMatch.group(0)!.trim());
       }
     }
 
@@ -328,7 +375,7 @@ class VoiceParser {
       final val = double.tryParse(digitMatch.group(1)!);
       if (val != null) {
         final paise = (val * 100).round();
-        return (amountPaise: paise <= maxPaise ? paise : maxPaise, matchedText: digitMatch.group(1)!.trim());
+        return (amountPaise: paise <= maxPaise ? paise : null, matchedText: digitMatch.group(1)!.trim());
       }
     }
 
@@ -342,7 +389,7 @@ class VoiceParser {
       );
       if (wordRegex.hasMatch(textForDigits)) {
         final paise = entry.value * 100;
-        return (amountPaise: paise <= maxPaise ? paise : maxPaise, matchedText: entry.key);
+        return (amountPaise: paise <= maxPaise ? paise : null, matchedText: entry.key);
       }
     }
 
@@ -380,9 +427,9 @@ class VoiceParser {
       }
     }
 
-    // 3. "Suresh Sharma se / से / પાસેથી ..."
+    // 3. "Suresh Sharma se / से / પાસેથી / pasethi ..."
     final seMatch = RegExp(
-      r'(?:^|[\s\p{P}])([a-zA-Z\u0900-\u097F\u0A80-\u0AFF]+(?:\s+[a-zA-Z\u0900-\u097F\u0A80-\u0AFF]+){0,2}(?:\s+(?:ji|bhai|bhaiya|uncle|sir|aunty|ben|kaka))?)\s+(?:se|से|પાસેથી)(?=$|[\s\p{P}])',
+      r'(?:^|[\s\p{P}])([a-zA-Z\u0900-\u097F\u0A80-\u0AFF]+(?:\s+[a-zA-Z\u0900-\u097F\u0A80-\u0AFF]+){0,2}(?:\s+(?:ji|bhai|bhaiya|uncle|sir|aunty|ben|kaka))?)\s+(?:se|से|પાસેથી|pasethi)(?=$|[\s\p{P}])',
       caseSensitive: false,
       unicode: true,
     ).firstMatch(text);
@@ -425,7 +472,7 @@ class VoiceParser {
     // Remove common action and stop words
     residual = residual.replaceAll(
       RegExp(
-        r'(?:^|[\s\p{P}])(?:mere\s+ko|mujhe|humko|hamne|humne|maine|humein|udhar|udhaari|diya|diye|de|baaki|baki|le|gaya|lena|hai|khata|likho|likh|do|gave|given|lent|due|borrowed|jama|aaya|aaye|mila|mile|received|receive|got|paid|payment|settle|settled|vasooli|wasuli|credit|credited|to|from|by|for|in|at|on|ka|ki|ke|ko|se|ne|pe|par|me|mein|online|cash|account|aapya|lidha|ઉધાર|આપ્યા|લીધા|બાકી|જમા|આવ્યા|મળ્યા|उधार|उधारी|दिया|दिए|बाकी|ले|गया|जमा|आया|आए|मिला|मिले|पेमेंट|वसूल|को|से|ने|है|था|थी|का|की|के)(?=$|[\s\p{P}])',
+        r'(?:^|[\s\p{P}])(?:mere\s+ko|mujhe|humko|hamne|humne|maine|humein|udhar|udhaari|diya|diye|de|baaki|baki|le|gaya|lena|hai|khata|likho|likh|do|gave|given|lent|due|borrowed|jama|aaya|aaye|mila|mile|received|receive|got|paid|payment|settle|settled|vasooli|wasuli|credit|credited|to|from|by|for|in|at|on|ka|ki|ke|ko|se|ne|pe|par|me|mein|online|cash|account|bank|transfer|kiya|bheja|sent|chukavya|moklya|malya|aavya|aapya|lidha|ઉધાર|આપ્યા|લીધા|બાકી|જમા|આવ્યા|મળ્યા|ટ્રાન્સફર|મોકલ્યા|ચૂકવ્યા|उधार|उधारी|दिया|दिए|बाकी|ले|गया|जमा|आया|आए|मिला|मिले|पेमेंट|वसूल|को|से|ने|है|था|थी|का|की|के|किया)(?=$|[\s\p{P}])',
         caseSensitive: false,
         unicode: true,
       ),

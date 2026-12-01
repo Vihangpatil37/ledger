@@ -5,7 +5,13 @@ import '../../core/dates.dart';
 import '../../core/money.dart';
 import '../../core/phone.dart';
 import '../../core/theme.dart';
+import '../../domain/models/entry_model.dart';
+import '../../domain/models/enums.dart' as domain_enums;
+import '../../domain/models/person_model.dart';
+import '../../domain/models/profile_model.dart';
+import '../../domain/services/whatsapp_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/whatsapp_language_picker.dart';
 import '../entry/entry_form_sheet.dart';
 import '../models/ui_models.dart';
 import '../people/add_person_dialog.dart';
@@ -26,11 +32,10 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   String _dateFilter = 'ALL'; // ALL, THIS_MONTH, LAST_30_DAYS
 
   Future<void> _launchWhatsApp(PersonItem person, List<EntryItem> entries) async {
-    ref.read(peopleProvider.notifier).recordReminded(person.id);
-
+    final l10n = AppLocalizations.of(context)!;
     if (person.phone == null || person.phone!.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please add a phone number first')),
+        SnackBar(content: Text(l10n.error_noPhone)),
       );
       return;
     }
@@ -38,12 +43,55 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
     final digits = PhoneUtils.toWaMeDigits(person.phone);
     if (digits == null) return;
 
-    final balanceStr = person.formattedBalance;
-    final message = 'Namaste ${person.name}, here is your account balance statement from Khata: Total Balance: $balanceStr. Thank you!';
+    final selectedLang = await showWhatsAppLanguagePicker(
+      context,
+      currentLanguageCode: ref.read(localeProvider).languageCode,
+    );
+    if (selectedLang == null) return;
+
+    final profileData = ref.read(profileProvider);
+    final profileModel = ProfileModel(
+      id: 'default',
+      shopName: profileData.shopName,
+      upiId: profileData.upiId,
+      upiName: profileData.upiName,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    final personModel = PersonModel(
+      id: person.id,
+      name: person.name,
+      phone: person.phone,
+      promiseDate: person.promiseDate,
+      promiseNote: person.promiseNote,
+      createdAt: DateTime.now(),
+      updatedAt: DateTime.now(),
+    );
+    final entryModels = entries
+        .map((e) => EntryModel(
+              id: e.id,
+              personId: e.personId,
+              type: e.type == EntryType.gave
+                  ? domain_enums.EntryType.gave
+                  : domain_enums.EntryType.received,
+              amountPaise: e.amountPaise,
+              note: e.note,
+              dueDate: e.dueDate,
+              createdAt: Dates.tryParseDate(e.createdAt) ?? DateTime.now(),
+            ))
+        .toList();
+
+    final message = WhatsAppService.reminderMessage(
+      person: personModel,
+      entries: entryModels,
+      profile: profileModel,
+      languageCode: selectedLang,
+    );
     final url = Uri.parse('https://wa.me/$digits?text=${Uri.encodeComponent(message)}');
 
     if (await canLaunchUrl(url)) {
       await launchUrl(url, mode: LaunchMode.externalApplication);
+      ref.read(peopleProvider.notifier).recordReminded(person.id);
     }
   }
 
@@ -76,9 +124,9 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   List<EntryItem> _filterEntries(List<EntryItem> entries) {
     if (_dateFilter == 'ALL') return entries;
 
-    final today = DateTime.now();
+    final today = Dates.nowIst();
     return entries.where((e) {
-      final date = DateTime.tryParse(e.createdAt);
+      final date = Dates.tryParseDate(e.createdAt);
       if (date == null) return true;
 
       if (_dateFilter == 'THIS_MONTH') {
@@ -303,6 +351,7 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
+                            fontFeatures: KhataTheme.tabularFigures,
                             color: person.balancePaise > 0
                                 ? colors.debit
                                 : (person.balancePaise < 0 ? colors.credit : colors.ink),
@@ -386,10 +435,14 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text(
-                  l10n.person_activityHistory,
-                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: colors.ink),
+                Expanded(
+                  child: Text(
+                    l10n.person_activityHistory,
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: colors.ink),
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ),
+                const SizedBox(width: 8),
                 DropdownButton<String>(
                   value: _dateFilter,
                   dropdownColor: colors.surface,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/dates.dart';
 import '../../core/money.dart';
@@ -116,26 +117,36 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
       orElse: () => people.first,
     );
 
-    if (widget.entryToEdit != null) {
-      ref.read(entriesProvider.notifier).editEntry(
-        id: widget.entryToEdit!.id,
-        type: _type,
-        amountPaise: paise,
-        note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
-        dueDate: _dueDate,
-      );
-    } else {
-      ref.read(entriesProvider.notifier).addEntry(
-        personId: person.id,
-        personName: person.name,
-        type: _type,
-        amountPaise: paise,
-        note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
-        dueDate: _dueDate,
-      );
-    }
+    try {
+      HapticFeedback.mediumImpact();
+      if (widget.entryToEdit != null) {
+        ref.read(entriesProvider.notifier).editEntry(
+          id: widget.entryToEdit!.id,
+          type: _type,
+          amountPaise: paise,
+          note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+          dueDate: _dueDate,
+        );
+      } else {
+        ref.read(entriesProvider.notifier).addEntry(
+          personId: person.id,
+          personName: person.name,
+          type: _type,
+          amountPaise: paise,
+          note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
+          dueDate: _dueDate,
+        );
+      }
 
-    Navigator.pop(context);
+      Navigator.pop(context);
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isSaving = false;
+          _errorMessage = e.toString().replaceFirst('FormatException: ', '');
+        });
+      }
+    }
   }
 
   @override
@@ -269,6 +280,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
+                fontFeatures: KhataTheme.tabularFigures,
                 color: _type == EntryType.gave ? colors.debit : colors.credit,
               ),
               decoration: InputDecoration(
@@ -282,6 +294,37 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
                 border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                 hintText: '0.00',
               ),
+            ),
+            const SizedBox(height: 10),
+            Wrap(
+              spacing: 8,
+              runSpacing: 6,
+              children: [100, 500, 1000, 2000].map((rupees) {
+                final label = rupees >= 1000 ? '+₹${rupees ~/ 1000},000' : '+₹$rupees';
+                return ActionChip(
+                  label: Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: colors.ink,
+                      fontFeatures: KhataTheme.tabularFigures,
+                    ),
+                  ),
+                  backgroundColor: colors.paper,
+                  side: BorderSide(color: colors.rule),
+                  onPressed: () {
+                    HapticFeedback.selectionClick();
+                    final currentPaise = Money.tryParsePaise(_amountController.text.trim()) ?? 0;
+                    final nextPaise = (currentPaise + rupees * 100).clamp(0, Money.maxPaise);
+                    final nextRupees = nextPaise / 100;
+                    _amountController.text = nextPaise % 100 == 0
+                        ? (nextPaise ~/ 100).toString()
+                        : nextRupees.toStringAsFixed(2);
+                    setState(() => _errorMessage = null);
+                  },
+                );
+              }).toList(),
             ),
             const SizedBox(height: 14),
 

@@ -79,7 +79,7 @@ class $ProfileTableTable extends ProfileTable
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: false,
-    defaultValue: const Constant('en'),
+    defaultValue: const Constant('system'),
   );
   static const VerificationMeta _themeModeMeta = const VerificationMeta(
     'themeMode',
@@ -1326,9 +1326,9 @@ class $EntriesTableTable extends EntriesTable
     'type',
     aliasedName,
     false,
-    check: () => type.isIn(['GAVE', 'RECEIVED']),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+    $customConstraints: 'CHECK (type IN (\'GAVE\', \'RECEIVED\'))',
   );
   static const VerificationMeta _amountPaiseMeta = const VerificationMeta(
     'amountPaise',
@@ -1338,11 +1338,10 @@ class $EntriesTableTable extends EntriesTable
     'amount_paise',
     aliasedName,
     false,
-    check: () =>
-        ComparableExpr(amountPaise).isBiggerThan(const Constant(0)) &
-        ComparableExpr(amountPaise).isSmallerOrEqual(const Constant(999999999)),
     type: DriftSqlType.int,
     requiredDuringInsert: true,
+    $customConstraints:
+        'CHECK (amount_paise > 0 AND amount_paise <= 999999999)',
   );
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
@@ -1968,9 +1967,9 @@ class $PromisesTableTable extends PromisesTable
     'status',
     aliasedName,
     false,
-    check: () => status.isIn(['PENDING', 'KEPT', 'BROKEN', 'RESCHEDULED']),
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+    $customConstraints: 'CHECK (status IN (\'PENDING\', \'KEPT\', \'BROKEN\', \'RESCHEDULED\'))',
   );
   static const VerificationMeta _createdAtMeta = const VerificationMeta(
     'createdAt',

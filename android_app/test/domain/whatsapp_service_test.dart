@@ -61,10 +61,10 @@ void main() {
         referenceDate: refDate,
       );
 
-      expect(msg, contains('📋 *Khata Reminder* · Chai & Snacks Corner'));
-      expect(msg, contains('Namaste *Ramesh Kumar* ji'));
-      expect(msg, contains('💰 *Baaki Udhar:* *₹1,000.00*'));
-      expect(msg, contains('⚠️ *Overdue:* 2026-06-01 tak wada tha (Overdue by 14 days)'));
+      expect(msg, contains('📋 *Ledger Reminder* · Chai & Snacks Corner'));
+      expect(msg, contains('Hello *Ramesh Kumar*'));
+      expect(msg, contains('💰 *Balance Due:* *₹1,000.00*'));
+      expect(msg, contains('⚠️ *Overdue:* Due on 2026-06-01 (Overdue by 14 days)'));
       expect(msg, contains('UPI ID: *chaicorner@upi*'));
       expect(msg, contains('— *Chai & Snacks Corner*'));
     });
@@ -96,7 +96,7 @@ void main() {
         referenceDate: refDate,
       );
 
-      expect(msg, contains('⚠️ *Wada Yaad Dihani:* 2026-06-10 tak wada tha, kripya hisab clear karein'));
+      expect(msg, contains('⚠️ *Promise Reminder:* Promised by 2026-06-10, please clear the balance'));
     });
 
     test('generates clean statementMessage with transaction history', () {
@@ -143,30 +143,42 @@ void main() {
         referenceDate: refDate,
       );
 
-      expect(stmt, contains('📒 *Khata Statement: Geeta Ben*'));
-      expect(stmt, contains('Dukan / Malik: Shreeji Kirana'));
-      expect(stmt, contains('💰 *Net Balance:* *₹300.00* (Baaki Udhar (Lene baaki))'));
-      expect(stmt, contains('Opening Balance: ₹100.00 (Pichhla Baaki)'));
-      expect(stmt, contains('Udhar ₹500.00 - Grocery items'));
-      expect(stmt, contains('Jama ₹200.00 - Cash payment'));
+      expect(stmt, contains('📒 *Ledger Statement: Geeta Ben*'));
+      expect(stmt, contains('Account: Shreeji Kirana'));
+      expect(stmt, contains('💰 *Net Balance:* *₹300.00* (Balance Due)'));
+      expect(stmt, contains('Opening Balance: ₹100.00'));
+      expect(stmt, contains('Given ₹500.00 - Grocery items'));
+      expect(stmt, contains('Received ₹200.00 - Cash payment'));
       expect(stmt, contains('💳 *UPI ID:* shreeji@okaxis (Shreeji Kirana)'));
     });
 
-    test('buildFollowUpMessage handles different urgency types', () {
-      final brokenMsg = WhatsAppService.buildFollowUpMessage(
+    test('buildFollowUpMessage handles different urgency types and languages (en, hi, gu)', () {
+      final brokenMsgEn = WhatsAppService.buildFollowUpMessage(
         customerName: 'Anil',
         balancePaise: 50000,
         urgency: FollowUpUrgency.brokenPromise,
         promiseDate: '2026-06-10',
+        languageCode: 'en',
       );
-      expect(brokenMsg, contains('Aapne 2026-06-10 tak hisab karne ka wada kiya tha'));
+      expect(brokenMsgEn, contains('You had promised to settle the balance by 2026-06-10.'));
 
-      final overdueMsg = WhatsAppService.buildFollowUpMessage(
+      final overdueMsgHi = WhatsAppService.buildFollowUpMessage(
         customerName: 'Anil',
         balancePaise: 50000,
         urgency: FollowUpUrgency.overdue,
+        languageCode: 'hi',
       );
-      expect(overdueMsg, contains('Aapka pichhla udhar overdue ho chuka hai'));
+      expect(overdueMsgHi, contains('नमस्ते *Anil* जी'));
+      expect(overdueMsgHi, contains('आपका पिछला बकाया समय सीमा से अधिक हो गया है।'));
+
+      final dueTodayGu = WhatsAppService.buildFollowUpMessage(
+        customerName: 'Anil',
+        balancePaise: 50000,
+        urgency: FollowUpUrgency.dueToday,
+        languageCode: 'gu',
+      );
+      expect(dueTodayGu, contains('નમસ્તે *Anil* જી'));
+      expect(dueTodayGu, contains('તમારો બાકી હિસાબ આજે ચૂકવવાનો છે.'));
     });
   });
 }

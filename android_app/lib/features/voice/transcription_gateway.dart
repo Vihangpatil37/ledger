@@ -145,17 +145,20 @@ class TranscriptionGatewayResolver {
     String? byoGroqKey,
     String? proxyBaseUrl,
     String? proxyAppKey,
-    bool proxyAvailable = true,
+    bool proxyAvailable = false,
   }) {
     // 1. ByoKeyGateway precedence
     if (byoGroqKey != null && byoGroqKey.trim().isNotEmpty) {
       return ByoKeyGateway(apiKey: byoGroqKey.trim());
     }
 
+    final hasValidHttpsProxy = proxyBaseUrl != null &&
+        proxyBaseUrl.trim().toLowerCase().startsWith('https://');
+
     // 2. ProxyGateway precedence
-    if (proxyAvailable) {
+    if (proxyAvailable || hasValidHttpsProxy) {
       return ProxyGateway(
-        baseUrl: proxyBaseUrl ?? 'http://10.0.2.2:3000',
+        baseUrl: proxyBaseUrl ?? 'https://chai-ledger.example.com',
         appKey: proxyAppKey ?? 'chai-ledger-app-key',
       );
     }

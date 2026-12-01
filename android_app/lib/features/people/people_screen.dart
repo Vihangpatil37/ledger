@@ -325,6 +325,7 @@ class _PersonCard extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                       fontSize: 16,
                       color: balanceColor,
+                      fontFeatures: KhataTheme.tabularFigures,
                     ),
                   ),
                   const SizedBox(height: 2),

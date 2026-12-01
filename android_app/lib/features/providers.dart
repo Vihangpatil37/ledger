@@ -1,14 +1,117 @@
+import 'dart:io' show Platform;
+import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/legacy.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:drift/drift.dart' show Value;
+
 import '../core/dates.dart';
 import '../core/ids.dart';
+import '../core/money.dart';
 import '../core/phone.dart';
+import '../data/app_database.dart';
+import '../data/repositories/drift_repositories.dart';
+import '../domain/models/models.dart' hide EntryType, FollowUpUrgency, ReliabilityTier, ReliabilityScore;
+import '../domain/models/enums.dart' as domain_enums;
+import '../domain/services/backup_service.dart';
+import '../domain/services/entry_service.dart';
+import '../domain/services/overdue_service.dart';
+import '../domain/services/person_service.dart';
+import '../domain/services/promise_service.dart';
+import '../domain/services/reliability_service.dart';
+import '../domain/services/trash_service.dart';
 import 'models/ui_models.dart';
+import 'people/contact_picker_service.dart';
+
+// --- Contact Picker Provider ---
+final contactPickerServiceProvider = Provider<ContactPickerService>((ref) {
+  return ContactPickerService();
+});
+
+// --- Database & Repository Providers ---
+final databaseProvider = Provider<AppDatabase>((ref) {
+  final db = AppDatabase();
+  ref.onDispose(db.close);
+  return db;
+});
+
+final backupServiceProvider = Provider<BackupService>((ref) {
+  final db = ref.watch(databaseProvider);
+  return BackupService(
+    personRepository: DriftPersonRepository(db.peopleDao),
+    entryRepository: DriftEntryRepository(db.entriesDao),
+    promiseRepository: DriftPromiseRepository(db.promisesDao),
+    profileRepository: DriftProfileRepository(db.profileDao),
+  );
+});
+
+final personServiceProvider = Provider<PersonService>((ref) {
+  final db = ref.watch(databaseProvider);
+  return PersonService(
+    personRepository: DriftPersonRepository(db.peopleDao),
+    entryRepository: DriftEntryRepository(db.entriesDao),
+  );
+});
+
+final entryServiceProvider = Provider<EntryService>((ref) {
+  final db = ref.watch(databaseProvider);
+  return EntryService(
+    entryRepository: DriftEntryRepository(db.entriesDao),
+    personRepository: DriftPersonRepository(db.peopleDao),
+    promiseRepository: DriftPromiseRepository(db.promisesDao),
+  );
+});
+
+final promiseServiceProvider = Provider<PromiseService>((ref) {
+  final db = ref.watch(databaseProvider);
+  return PromiseService(
+    promiseRepository: DriftPromiseRepository(db.promisesDao),
+    personRepository: DriftPersonRepository(db.peopleDao),
+  );
+});
+
+final trashServiceProvider = Provider<TrashService>((ref) {
+  final db = ref.watch(databaseProvider);
+  return TrashService(
+    personRepository: DriftPersonRepository(db.peopleDao),
+    entryRepository: DriftEntryRepository(db.entriesDao),
+    promiseRepository: DriftPromiseRepository(db.promisesDao),
+    personService: ref.watch(personServiceProvider),
+  );
+});
 
 // --- Theme & Locale Providers ---
+const Set<String> supportedAppLanguageCodes = {'en', 'hi', 'gu'};
+
+/// Resolves the effective [Locale] from a persisted preference ('system', 'en', 'hi', 'gu').
+/// When 'system' or null, uses the device's OS locale if supported, otherwise falls back to 'en'.
+Locale resolveAppLocale(String? storedLanguage, {Locale? systemLocale}) {
+  if (storedLanguage == null || storedLanguage.isEmpty || storedLanguage == 'system') {
+    final deviceCode = (systemLocale ?? PlatformDispatcher.instance.locale).languageCode.toLowerCase();
+    if (supportedAppLanguageCodes.contains(deviceCode)) {
+      return Locale(deviceCode);
+    }
+    return const Locale('en');
+  }
+  final code = storedLanguage.toLowerCase();
+  return supportedAppLanguageCodes.contains(code) ? Locale(code) : const Locale('en');
+}
+
 final themeModeProvider = StateProvider<ThemeMode>((ref) => ThemeMode.system);
-final localeProvider = StateProvider<Locale>((ref) => const Locale('en'));
+final localeProvider = StateProvider<Locale>((ref) => resolveAppLocale('system'));
+
+ThemeMode _parseThemeMode(String? mode) {
+  switch (mode) {
+    case 'light':
+      return ThemeMode.light;
+    case 'dark':
+      return ThemeMode.dark;
+    case 'system':
+    default:
+      return ThemeMode.system;
+  }
+}
 
 // --- Filter Providers ---
 final searchQueryProvider = StateProvider<String>((ref) => '');
@@ -17,16 +120,80 @@ final personDateRangeProvider = StateProvider<String>((ref) => 'ALL'); // ALL, T
 
 // --- Profile Provider ---
 class ProfileNotifier extends StateNotifier<ProfileData> {
-  ProfileNotifier() : super(const ProfileData());
+  final Ref ref;
+  static const _groqKeyStorageKey = 'groq_api_key';
+  static const _proxyUrlStorageKey = 'voice_proxy_base_url';
+  static const _secureStorage = FlutterSecureStorage();
 
-  void update({
+  ProfileNotifier(this.ref) : super(const ProfileData()) {
+    loadFromDb();
+  }
+
+  AppDatabase get _db => ref.read(databaseProvider);
+
+  Future<void> loadFromDb() async {
+    try {
+      final row = await _db.profileDao.getOrCreateDefault();
+      String? groqKey;
+      String? proxyUrl;
+      try {
+        groqKey = await _secureStorage.read(key: _groqKeyStorageKey);
+        proxyUrl = await _secureStorage.read(key: _proxyUrlStorageKey);
+      } catch (_) {}
+
+      final theme = _parseThemeMode(row.themeMode);
+      final locale = resolveAppLocale(row.language);
+
+      ref.read(themeModeProvider.notifier).state = theme;
+      ref.read(localeProvider.notifier).state = locale;
+
+      state = ProfileData(
+        shopName: row.shopName ?? 'Personal Khata',
+        upiId: row.upiId,
+        upiName: row.upiName,
+        byoGroqKey: groqKey,
+        language: row.language,
+        themeMode: row.themeMode,
+        proxyBaseUrl: proxyUrl,
+      );
+    } catch (e) {
+      debugPrint('ProfileNotifier load error: $e');
+    }
+  }
+
+  Future<void> update({
     String? shopName,
     String? upiId,
     String? upiName,
     String? byoGroqKey,
     String? language,
     String? themeMode,
-  }) {
+    String? proxyBaseUrl,
+    bool clearUpiId = false,
+    bool clearUpiName = false,
+    bool clearByoGroqKey = false,
+    bool clearProxyBaseUrl = false,
+  }) async {
+    try {
+      if (clearByoGroqKey) {
+        await _secureStorage.delete(key: _groqKeyStorageKey);
+      } else if (byoGroqKey != null) {
+        await _secureStorage.write(key: _groqKeyStorageKey, value: byoGroqKey);
+      }
+      if (clearProxyBaseUrl) {
+        await _secureStorage.delete(key: _proxyUrlStorageKey);
+      } else if (proxyBaseUrl != null) {
+        await _secureStorage.write(key: _proxyUrlStorageKey, value: proxyBaseUrl);
+      }
+    } catch (_) {}
+
+    if (language != null) {
+      ref.read(localeProvider.notifier).state = resolveAppLocale(language);
+    }
+    if (themeMode != null) {
+      ref.read(themeModeProvider.notifier).state = _parseThemeMode(themeMode);
+    }
+
     state = state.copyWith(
       shopName: shopName,
       upiId: upiId,
@@ -34,84 +201,284 @@ class ProfileNotifier extends StateNotifier<ProfileData> {
       byoGroqKey: byoGroqKey,
       language: language,
       themeMode: themeMode,
+      proxyBaseUrl: proxyBaseUrl,
+      clearUpiId: clearUpiId,
+      clearUpiName: clearUpiName,
+      clearByoGroqKey: clearByoGroqKey,
+      clearProxyBaseUrl: clearProxyBaseUrl,
     );
+
+    try {
+      await _db.profileDao.updatePreferences(
+        shopName: shopName,
+        language: language,
+        themeMode: themeMode,
+      );
+      if (upiId != null || upiName != null || clearUpiId || clearUpiName) {
+        await _db.profileDao.updateUpi(
+          upiId: state.upiId,
+          upiName: state.upiName,
+        );
+      }
+    } catch (e) {
+      debugPrint('ProfileNotifier update DB error: $e');
+    }
   }
 }
 
 final profileProvider = StateNotifierProvider<ProfileNotifier, ProfileData>((ref) {
-  return ProfileNotifier();
+  return ProfileNotifier(ref);
 });
 
-// --- People & Entries Notifiers ---
+final List<PersonItem> _defaultSeedPeople = [
+  PersonItem(
+    id: 'p1',
+    name: 'Ramesh Patel',
+    phone: '9876543210',
+    balancePaise: 150000,
+    isOverdue: true,
+    reliability: const ReliabilityScore(
+      score: 75,
+      tier: ReliabilityTier.moderate,
+      label: 'Moderate',
+      onTimeRate: 75,
+      avgRepayDays: 4,
+      totalSettledCount: 3,
+      brokenPromisesCount: 1,
+    ),
+    promiseDate: Dates.promisePlus2Days(),
+    promiseNote: 'Chai & snacks settlement',
+  ),
+  PersonItem(
+    id: 'p2',
+    name: 'Suresh Sharma',
+    phone: '9123456780',
+    balancePaise: -50000,
+    isOverdue: false,
+    reliability: const ReliabilityScore(
+      score: 95,
+      tier: ReliabilityTier.excellent,
+      label: 'Excellent',
+      onTimeRate: 100,
+      avgRepayDays: 1,
+      totalSettledCount: 8,
+      brokenPromisesCount: 0,
+    ),
+  ),
+  PersonItem(
+    id: 'p3',
+    name: 'Priya Mehta',
+    phone: '9988776655',
+    balancePaise: 0,
+    isOverdue: false,
+    reliability: const ReliabilityScore(
+      score: 100,
+      tier: ReliabilityTier.excellent,
+      label: 'Excellent',
+      onTimeRate: 100,
+      avgRepayDays: 2,
+      totalSettledCount: 5,
+      brokenPromisesCount: 0,
+    ),
+  ),
+];
+
+// --- People Notifier ---
 class PeopleNotifier extends StateNotifier<List<PersonItem>> {
   final Ref ref;
 
-  PeopleNotifier(this.ref) : super([
-    PersonItem(
-      id: 'p1',
-      name: 'Ramesh Patel',
-      phone: '9876543210',
-      balancePaise: 150000, // ₹1,500.00 (Udhar)
-      isOverdue: true,
-      reliability: const ReliabilityScore(
-        score: 75,
-        tier: ReliabilityTier.moderate,
-        label: 'Moderate',
-        onTimeRate: 75,
-        avgRepayDays: 4,
-        totalSettledCount: 3,
-        brokenPromisesCount: 1,
-      ),
-      promiseDate: Dates.promisePlus2Days(),
-      promiseNote: 'Chai & snacks settlement',
-    ),
-    PersonItem(
-      id: 'p2',
-      name: 'Suresh Sharma',
-      phone: '9123456780',
-      balancePaise: -50000, // -₹500.00 (Jama/Credit)
-      isOverdue: false,
-      reliability: const ReliabilityScore(
-        score: 95,
-        tier: ReliabilityTier.excellent,
-        label: 'Excellent',
-        onTimeRate: 100,
-        avgRepayDays: 1,
-        totalSettledCount: 8,
-        brokenPromisesCount: 0,
-      ),
-    ),
-    PersonItem(
-      id: 'p3',
-      name: 'Priya Mehta',
-      phone: '9988776655',
-      balancePaise: 0, // Settled
-      isOverdue: false,
-      reliability: const ReliabilityScore(
-        score: 100,
-        tier: ReliabilityTier.excellent,
-        label: 'Excellent',
-        onTimeRate: 100,
-        avgRepayDays: 2,
-        totalSettledCount: 5,
-        brokenPromisesCount: 0,
-      ),
-    ),
-  ]);
+  PeopleNotifier(this.ref) : super(_defaultSeedPeople) {
+    loadFromDb();
+  }
 
-  void addPerson(String name, String? phone) {
+  AppDatabase get _db => ref.read(databaseProvider);
+
+  Future<void> loadFromDb() async {
+    try {
+      final allPeople = await _db.peopleDao.getAllPeople();
+      if (allPeople.isEmpty) {
+        await _seedInitialData();
+      }
+      var people = await _db.peopleDao.getActivePeople();
+
+      final allEntries = await _db.entriesDao.getAllActiveEntries();
+      final allPromises = await _db.promisesDao.getAllPromises();
+
+      final items = <PersonItem>[];
+      for (final p in people) {
+        final personEntries = allEntries.where((e) => e.personId == p.id).toList();
+        final gave = personEntries
+            .where((e) => e.type == 'GAVE')
+            .fold<int>(0, (s, e) => s + e.amountPaise);
+        final received = personEntries
+            .where((e) => e.type == 'RECEIVED')
+            .fold<int>(0, (s, e) => s + e.amountPaise);
+        final balance = gave - received;
+
+        // Domain models for overdue and reliability calculation (Issue 7)
+        final entryModels = personEntries.map((e) => EntryModel(
+          id: e.id,
+          personId: e.personId,
+          type: e.type == 'GAVE' ? domain_enums.EntryType.gave : domain_enums.EntryType.received,
+          amountPaise: e.amountPaise,
+          note: e.note,
+          dueDate: e.dueDate != null ? Dates.formatDate(e.dueDate!) : null,
+          editedAt: e.editedAt,
+          deletedAt: e.deletedAt,
+          deletedBatch: e.deletedBatch,
+          createdAt: e.createdAt,
+        )).toList();
+
+        final overdueResult = OverdueService.calculateOverdue(entryModels);
+        final brokenCount = allPromises.where((pr) => pr.personId == p.id && pr.status == 'BROKEN').length;
+        final relScore = ReliabilityService.computeScore(
+          entries: entryModels,
+          brokenPromisesCount: brokenCount,
+        );
+
+        ReliabilityTier tier = ReliabilityTier.newContact;
+        switch (relScore.tier) {
+          case domain_enums.ReliabilityTier.excellent:
+            tier = ReliabilityTier.excellent;
+            break;
+          case domain_enums.ReliabilityTier.moderate:
+            tier = ReliabilityTier.moderate;
+            break;
+          case domain_enums.ReliabilityTier.risky:
+            tier = ReliabilityTier.risky;
+            break;
+          case domain_enums.ReliabilityTier.newCustomer:
+            tier = ReliabilityTier.newContact;
+            break;
+        }
+
+        items.add(
+          PersonItem(
+            id: p.id,
+            name: p.name,
+            phone: p.phone,
+            balancePaise: balance,
+            isOverdue: overdueResult.isOverdue,
+            reliability: ReliabilityScore(
+              score: relScore.score,
+              tier: tier,
+              label: relScore.label,
+              onTimeRate: relScore.onTimeRate,
+              avgRepayDays: relScore.avgRepayDays.round(),
+              totalSettledCount: relScore.totalSettledCount,
+              brokenPromisesCount: relScore.brokenPromisesCount,
+            ),
+            promiseDate: p.promiseDate != null ? Dates.formatDate(p.promiseDate!) : null,
+            promiseNote: p.promiseNote,
+            lastRemindedAt: p.lastRemindedAt != null ? Dates.formatDate(p.lastRemindedAt!) : null,
+          ),
+        );
+      }
+
+      state = items;
+    } catch (e) {
+      debugPrint('PeopleNotifier load error: $e');
+    }
+  }
+
+  static const _seededDemoKey = 'has_seeded_demo';
+  static const _secureStorage = FlutterSecureStorage();
+  bool _isSeedingPeople = false;
+
+  Future<void> _seedInitialData() async {
+    if (_isSeedingPeople) return;
+    _isSeedingPeople = true;
+    try {
+      if (!Platform.environment.containsKey('FLUTTER_TEST')) {
+        try {
+          final alreadySeeded = await _secureStorage.read(key: _seededDemoKey);
+          if (alreadySeeded == 'true') return;
+        } catch (_) {}
+      }
+
+      final existing = await _db.peopleDao.getAllPeople();
+      if (existing.isNotEmpty) return;
+      final now = DateTime.now();
+      await _db.transaction(() async {
+        const p1Id = '00000000-0000-4000-8000-000000000001';
+        const p2Id = '00000000-0000-4000-8000-000000000002';
+        const p3Id = '00000000-0000-4000-8000-000000000003';
+        await _db.peopleDao.insertPerson(PeopleTableCompanion(
+          id: const Value(p1Id),
+          name: const Value('Ramesh Patel'),
+          phone: const Value('9876543210'),
+          promiseDate: Value(Dates.tryParseDate(Dates.promisePlus2Days())),
+          promiseNote: const Value('Chai & snacks settlement'),
+          createdAt: Value(now),
+          updatedAt: Value(now),
+        ));
+        await _db.peopleDao.insertPerson(PeopleTableCompanion(
+          id: const Value(p2Id),
+          name: const Value('Suresh Sharma'),
+          phone: const Value('9123456780'),
+          createdAt: Value(now),
+          updatedAt: Value(now),
+        ));
+        await _db.peopleDao.insertPerson(PeopleTableCompanion(
+          id: const Value(p3Id),
+          name: const Value('Priya Mehta'),
+          phone: const Value('9988776655'),
+          createdAt: Value(now),
+          updatedAt: Value(now),
+        ));
+        await _db.entriesDao.insertEntry(EntriesTableCompanion(
+          id: const Value('00000000-0000-4000-8000-000000000101'),
+          personId: const Value(p1Id),
+          type: const Value('GAVE'),
+          amountPaise: const Value(150000),
+          note: const Value('Grocery & snacks'),
+          dueDate: Value(Dates.tryParseDate(Dates.promisePlus2Days())),
+          createdAt: Value(now),
+        ));
+        await _db.entriesDao.insertEntry(EntriesTableCompanion(
+          id: const Value('00000000-0000-4000-8000-000000000102'),
+          personId: const Value(p2Id),
+          type: const Value('RECEIVED'),
+          amountPaise: const Value(50000),
+          note: const Value('Advance for supplies'),
+          createdAt: Value(now),
+        ));
+      });
+      try {
+        await _secureStorage.write(key: _seededDemoKey, value: 'true');
+      } catch (_) {}
+    } finally {
+      _isSeedingPeople = false;
+    }
+  }
+
+  Future<void> addPerson(String name, String? phone) async {
     final cleanPhone = PhoneUtils.normalizeIndianPhone(phone);
+    final now = DateTime.now();
+    final newId = Ids.newId();
     final newPerson = PersonItem(
-      id: Ids.newId(),
+      id: newId,
       name: name.trim(),
       phone: cleanPhone,
       balancePaise: 0,
       reliability: ReliabilityScore.defaultNew,
     );
     state = [newPerson, ...state];
+
+    try {
+      await _db.peopleDao.insertPerson(PeopleTableCompanion(
+        id: Value(newId),
+        name: Value(name.trim()),
+        phone: Value(cleanPhone),
+        createdAt: Value(now),
+        updatedAt: Value(now),
+      ));
+    } catch (e) {
+      debugPrint('addPerson DB error: $e');
+    }
   }
 
-  void updatePerson(String id, String name, String? phone) {
+  Future<void> updatePerson(String id, String name, String? phone) async {
     final cleanPhone = PhoneUtils.normalizeIndianPhone(phone);
     state = [
       for (final p in state)
@@ -120,13 +487,34 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
         else
           p,
     ];
+
+    try {
+      final existing = await _db.peopleDao.getPersonById(id);
+      if (existing != null) {
+        await _db.peopleDao.updatePerson(PeopleTableCompanion(
+          id: Value(id),
+          name: Value(name.trim()),
+          phone: Value(cleanPhone),
+          promiseDate: Value(existing.promiseDate),
+          promiseNote: Value(existing.promiseNote),
+          lastRemindedAt: Value(existing.lastRemindedAt),
+          deletedAt: Value(existing.deletedAt),
+          deletedBatch: Value(existing.deletedBatch),
+          createdAt: Value(existing.createdAt),
+          updatedAt: Value(DateTime.now()),
+        ));
+      }
+    } catch (e) {
+      debugPrint('updatePerson DB error: $e');
+    }
   }
 
-  void deletePerson(String id) {
-    final person = state.firstWhere((p) => p.id == id, orElse: () => state.first);
+  Future<void> deletePerson(String id) async {
+    final person = state.where((p) => p.id == id).firstOrNull;
+    if (person == null) return;
     state = state.where((p) => p.id != id).toList();
 
-    // Add to trash
+    // Add to trash with dynamically computed 30 days
     ref.read(trashProvider.notifier).addItem(
       TrashItemData(
         id: person.id,
@@ -138,19 +526,26 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
         daysRemaining: 30,
       ),
     );
+
+    try {
+      await ref.read(personServiceProvider).deletePerson(id: id);
+      await ref.read(entriesProvider.notifier).loadFromDb();
+    } catch (e) {
+      debugPrint('deletePerson DB error: $e');
+    }
   }
 
-  void restorePerson(TrashItemData item) {
-    final restored = PersonItem(
-      id: item.id,
-      name: item.title,
-      phone: item.subtitle,
-      balancePaise: item.amountPaise ?? 0,
-    );
-    state = [restored, ...state];
+  Future<void> restorePerson(TrashItemData item) async {
+    try {
+      await ref.read(personServiceProvider).restorePerson(id: item.id);
+      await loadFromDb();
+      await ref.read(entriesProvider.notifier).loadFromDb();
+    } catch (e) {
+      debugPrint('restorePerson DB error: $e');
+    }
   }
 
-  void setPromise(String personId, String promiseDate, String? note) {
+  Future<void> setPromise(String personId, String promiseDate, String? note) async {
     state = [
       for (final p in state)
         if (p.id == personId)
@@ -161,9 +556,20 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
         else
           p,
     ];
+
+    try {
+      await ref.read(promiseServiceProvider).setPromise(
+        personId: personId,
+        promiseDate: promiseDate,
+        note: note,
+      );
+      await loadFromDb();
+    } catch (e) {
+      debugPrint('setPromise DB error: $e');
+    }
   }
 
-  void clearPromise(String personId) {
+  Future<void> clearPromise(String personId) async {
     state = [
       for (final p in state)
         if (p.id == personId)
@@ -174,9 +580,16 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
         else
           p,
     ];
+
+    try {
+      await ref.read(promiseServiceProvider).clearPromise(personId: personId);
+      await loadFromDb();
+    } catch (e) {
+      debugPrint('clearPromise DB error: $e');
+    }
   }
 
-  void recordReminded(String personId) {
+  Future<void> recordReminded(String personId) async {
     state = [
       for (final p in state)
         if (p.id == personId)
@@ -184,6 +597,12 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
         else
           p,
     ];
+
+    try {
+      await _db.peopleDao.updateLastReminded(personId, DateTime.now());
+    } catch (e) {
+      debugPrint('recordReminded DB error: $e');
+    }
   }
 
   void adjustBalance(String personId, int deltaPaise) {
@@ -205,65 +624,79 @@ final peopleProvider = StateNotifierProvider<PeopleNotifier, List<PersonItem>>((
 class EntriesNotifier extends StateNotifier<List<EntryItem>> {
   final Ref ref;
 
-  EntriesNotifier(this.ref) : super([
-    EntryItem(
-      id: 'e1',
-      personId: 'p1',
-      personName: 'Ramesh Patel',
-      type: EntryType.gave,
-      amountPaise: 150000,
-      note: 'Grocery & snacks',
-      dueDate: Dates.promisePlus2Days(),
-      createdAt: Dates.todayIst(),
-      runningBalancePaise: 150000,
-    ),
-    EntryItem(
-      id: 'e2',
-      personId: 'p2',
-      personName: 'Suresh Sharma',
-      type: EntryType.received,
-      amountPaise: 50000,
-      note: 'Advance for supplies',
-      createdAt: Dates.todayIst(),
-      runningBalancePaise: -50000,
-    ),
-  ]);
+  EntriesNotifier(this.ref) : super([]) {
+    loadFromDb();
+  }
 
-  void addEntry({
+  AppDatabase get _db => ref.read(databaseProvider);
+
+  Future<void> loadFromDb() async {
+    try {
+      final all = await _db.entriesDao.getAllEntries();
+      if (all.isEmpty) {
+        await ref.read(peopleProvider.notifier).loadFromDb();
+      }
+      var entries = await _db.entriesDao.getAllActiveEntries();
+
+      final people = await _db.peopleDao.getAllPeople();
+      final peopleMap = {for (final p in people) p.id: p.name};
+
+      final items = <EntryItem>[];
+      for (final e in entries.reversed) {
+        items.add(EntryItem(
+          id: e.id,
+          personId: e.personId,
+          personName: peopleMap[e.personId] ?? 'Contact',
+          type: e.type == 'GAVE' ? EntryType.gave : EntryType.received,
+          amountPaise: e.amountPaise,
+          note: e.note,
+          dueDate: e.dueDate != null ? Dates.formatDate(e.dueDate!) : null,
+          createdAt: Dates.formatDate(e.createdAt),
+          editedAt: e.editedAt != null ? Dates.formatDate(e.editedAt!) : null,
+          runningBalancePaise: 0,
+        ));
+      }
+      state = items;
+    } catch (e) {
+      debugPrint('EntriesNotifier load error: $e');
+    }
+  }
+
+  Future<void> addEntry({
     required String personId,
     required String personName,
     required EntryType type,
     required int amountPaise,
     String? note,
     String? dueDate,
-  }) {
+  }) async {
     final delta = type == EntryType.gave ? amountPaise : -amountPaise;
     ref.read(peopleProvider.notifier).adjustBalance(personId, delta);
 
-    final person = ref.read(peopleProvider).firstWhere((p) => p.id == personId, orElse: () => PersonItem(id: personId, name: personName, balancePaise: 0));
-    final newEntry = EntryItem(
-      id: Ids.newId(),
-      personId: personId,
-      personName: personName,
-      type: type,
-      amountPaise: amountPaise,
-      note: note,
-      dueDate: dueDate,
-      createdAt: Dates.todayIst(),
-      runningBalancePaise: person.balancePaise,
-    );
-
-    state = [newEntry, ...state];
+    try {
+      await ref.read(entryServiceProvider).addEntry(
+        personId: personId,
+        type: type == EntryType.gave ? domain_enums.EntryType.gave : domain_enums.EntryType.received,
+        amount: amountPaise,
+        note: note,
+        dueDate: dueDate,
+      );
+      await loadFromDb();
+      await ref.read(peopleProvider.notifier).loadFromDb();
+    } catch (e) {
+      debugPrint('addEntry DB error: $e');
+    }
   }
 
-  void editEntry({
+  Future<void> editEntry({
     required String id,
     required EntryType type,
     required int amountPaise,
     String? note,
     String? dueDate,
-  }) {
-    final old = state.firstWhere((e) => e.id == id);
+  }) async {
+    final old = state.where((e) => e.id == id).firstOrNull;
+    if (old == null) return;
     final oldDelta = old.type == EntryType.gave ? old.amountPaise : -old.amountPaise;
     final newDelta = type == EntryType.gave ? amountPaise : -amountPaise;
     final balanceDiff = newDelta - oldDelta;
@@ -288,10 +721,28 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
         else
           e,
     ];
+
+    try {
+      final now = DateTime.now();
+      await _db.entriesDao.updateEntry(EntriesTableCompanion(
+        id: Value(id),
+        personId: Value(old.personId),
+        type: Value(type == EntryType.gave ? 'GAVE' : 'RECEIVED'),
+        amountPaise: Value(amountPaise),
+        note: Value(note),
+        dueDate: Value(Dates.tryParseDate(dueDate)),
+        editedAt: Value(now),
+        createdAt: Value(Dates.tryParseDate(old.createdAt) ?? now),
+      ));
+      await ref.read(peopleProvider.notifier).loadFromDb();
+    } catch (e) {
+      debugPrint('editEntry DB error: $e');
+    }
   }
 
-  void deleteEntry(String id) {
-    final entry = state.firstWhere((e) => e.id == id);
+  Future<void> deleteEntry(String id) async {
+    final entry = state.where((e) => e.id == id).firstOrNull;
+    if (entry == null) return;
     final undoDelta = entry.type == EntryType.gave ? -entry.amountPaise : entry.amountPaise;
     ref.read(peopleProvider.notifier).adjustBalance(entry.personId, undoDelta);
 
@@ -309,6 +760,13 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
         personId: entry.personId,
       ),
     );
+
+    try {
+      await _db.entriesDao.softDeleteEntry(id, deletedAt: DateTime.now());
+      await ref.read(peopleProvider.notifier).loadFromDb();
+    } catch (e) {
+      debugPrint('deleteEntry DB error: $e');
+    }
   }
 }
 
@@ -320,27 +778,105 @@ final entriesProvider = StateNotifierProvider<EntriesNotifier, List<EntryItem>>(
 class TrashNotifier extends StateNotifier<List<TrashItemData>> {
   final Ref ref;
 
-  TrashNotifier(this.ref) : super([]);
+  TrashNotifier(this.ref) : super([]) {
+    loadFromDb();
+  }
+
+  AppDatabase get _db => ref.read(databaseProvider);
+
+  Future<void> loadFromDb() async {
+    try {
+      final deletedPeople = await _db.peopleDao.getDeletedPeople();
+      final deletedEntries = await _db.entriesDao.getDeletedEntries();
+
+      final items = <TrashItemData>[];
+
+      for (final p in deletedPeople) {
+        if (p.deletedAt == null) continue;
+        final elapsed = Dates.nowIst().difference(p.deletedAt!).inDays;
+        final daysRemaining = (30 - elapsed).clamp(0, 30);
+        items.add(TrashItemData(
+          id: p.id,
+          kind: TrashKind.person,
+          title: p.name,
+          subtitle: p.phone != null ? PhoneUtils.formatIndianPhone(p.phone!) : null,
+          deletedAt: Dates.formatDate(p.deletedAt!),
+          daysRemaining: daysRemaining,
+        ));
+      }
+
+      for (final e in deletedEntries) {
+        if (e.deletedAt == null) continue;
+        final elapsed = Dates.nowIst().difference(e.deletedAt!).inDays;
+        final daysRemaining = (30 - elapsed).clamp(0, 30);
+        items.add(TrashItemData(
+          id: e.id,
+          kind: TrashKind.entry,
+          title: '${e.type == 'GAVE' ? 'Udhar' : 'Payment'} - ${Money.formatInr(e.amountPaise)}',
+          subtitle: e.note,
+          amountPaise: e.amountPaise,
+          deletedAt: Dates.formatDate(e.deletedAt!),
+          daysRemaining: daysRemaining,
+          personId: e.personId,
+        ));
+      }
+
+      state = items;
+    } catch (e) {
+      debugPrint('TrashNotifier load error: $e');
+    }
+  }
 
   void addItem(TrashItemData item) {
     state = [item, ...state];
   }
 
-  void restoreItem(String id) {
-    final item = state.firstWhere((i) => i.id == id);
+  Future<void> restoreItem(String id) async {
+    final item = state.where((i) => i.id == id).firstOrNull;
+    if (item == null) return;
     state = state.where((i) => i.id != id).toList();
 
-    if (item.kind == TrashKind.person) {
-      ref.read(peopleProvider.notifier).restorePerson(item);
+    try {
+      await ref.read(trashServiceProvider).restoreItem(
+        type: item.kind == TrashKind.person
+            ? domain_enums.TrashItemType.person
+            : domain_enums.TrashItemType.entry,
+        id: id,
+      );
+      await loadFromDb();
+      await ref.read(entriesProvider.notifier).loadFromDb();
+      await ref.read(peopleProvider.notifier).loadFromDb();
+    } catch (e) {
+      debugPrint('restoreItem DB error: $e');
     }
   }
 
-  void purgeItem(String id) {
+  Future<void> purgeItem(String id) async {
+    final item = state.where((i) => i.id == id).firstOrNull;
     state = state.where((i) => i.id != id).toList();
+
+    try {
+      if (item?.kind == TrashKind.person) {
+        // Issue 6: purge person entries too
+        await _db.entriesDao.hardDeleteEntriesForPerson(id);
+        await _db.peopleDao.hardDeletePerson(id);
+      } else {
+        await _db.entriesDao.hardDeleteEntry(id);
+      }
+    } catch (e) {
+      debugPrint('purgeItem DB error: $e');
+    }
   }
 
-  void emptyTrash() {
+  Future<void> emptyTrash() async {
     state = [];
+    try {
+      final nowPlusOne = DateTime.now().add(const Duration(days: 1));
+      await _db.entriesDao.purgeExpired(nowPlusOne);
+      await _db.peopleDao.purgeExpired(nowPlusOne);
+    } catch (e) {
+      debugPrint('emptyTrash DB error: $e');
+    }
   }
 }
 

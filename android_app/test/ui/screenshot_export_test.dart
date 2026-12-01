@@ -1,15 +1,17 @@
 import 'dart:io';
-import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:drift/native.dart';
 import 'package:android_app/app.dart';
 import 'package:android_app/core/theme.dart';
+import 'package:android_app/data/app_database.dart';
 import 'package:android_app/features/models/ui_models.dart';
 import 'package:android_app/features/person_detail/settle_modal.dart';
+import 'package:android_app/features/providers.dart';
 import 'package:android_app/features/voice/voice_controller.dart';
 import 'package:android_app/features/voice/voice_parser.dart';
 import 'package:android_app/features/voice/voice_sheet.dart';
@@ -96,10 +98,13 @@ void main() {
     final artifactDir = r'C:\Users\vihan\.gemini\antigravity\brain\bd0403ef-ee1f-4f3a-88c1-38d6c06f728f';
 
     final repaintKey = GlobalKey();
+    final inMemoryDb = AppDatabase(NativeDatabase.memory());
+    addTearDown(inMemoryDb.close);
 
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
+          databaseProvider.overrideWithValue(inMemoryDb),
           voiceControllerProvider.overrideWith(FakeVoiceController.new),
         ],
         child: RepaintBoundary(
@@ -148,7 +153,9 @@ void main() {
     final voiceRepaintKey = GlobalKey();
     await tester.pumpWidget(
       ProviderScope(
+        key: const ValueKey('voice_scope'),
         overrides: [
+          databaseProvider.overrideWithValue(inMemoryDb),
           voiceControllerProvider.overrideWith(FakeVoiceController.new),
         ],
         child: RepaintBoundary(
@@ -174,15 +181,16 @@ void main() {
     await saveScreenshot(voiceRepaintKey, tester, '$outDir\\06_voice_sheet.png');
 
     // Copy to artifact directory
+    final names = [
+      'home_screen.png',
+      'people_screen.png',
+      'person_detail_screen.png',
+      'settle_modal.png',
+      'settings_screen.png',
+      'voice_sheet.png',
+    ];
     for (int i = 1; i <= 6; i++) {
-      final name = '0${i}_' + [
-        'home_screen.png',
-        'people_screen.png',
-        'person_detail_screen.png',
-        'settle_modal.png',
-        'settings_screen.png',
-        'voice_sheet.png'
-      ][i - 1];
+      final name = '0${i}_${names[i - 1]}';
       final src = File('$outDir\\$name');
       if (src.existsSync()) {
         src.copySync('$artifactDir\\$name');

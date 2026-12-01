@@ -689,4 +689,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settle_qr_title => 'Scan UPI QR to Pay';
+
+  @override
+  String get backup_subtitle =>
+      'Safeguard your ledger data or transfer between devices';
+
+  @override
+  String get backup_exportSubtitle => 'Save encrypted JSON backup';
+
+  @override
+  String get backup_restoreSubtitle => 'Restore from v1 or v2 JSON backup';
+
+  @override
+  String get backup_csvSubtitle =>
+      'Import contacts & transactions from paper CSV';
+
+  @override
+  String get error_noPhone => 'No phone number saved for contact';
+
+  @override
+  String get settings_saveGroqKey => 'Save Groq Key';
+
+  @override
+  String get settings_proxyUrl => 'Voice Proxy URL (Optional)';
+
+  @override
+  String get settings_proxyUrlHint => 'https://...';
+
+  @override
+  String get form_pickFromContacts => 'Pick from contacts';
+
+  @override
+  String get form_contactsPermissionDenied =>
+      'Contacts permission denied. You can enter details manually.';
+
+  @override
+  String get form_choosePhoneNumber => 'Choose phone number';
+
+  @override
+  String get settings_languageSystem => 'Phone default';
+
+  @override
+  String get whatsapp_chooseLanguage => 'Choose WhatsApp message language';
+
+  @override
+  String get settings_updatesTitle => 'App Version & Updates';
+
+  @override
+  String get settings_checkUpdates => 'Check for Updates on GitHub';
 }

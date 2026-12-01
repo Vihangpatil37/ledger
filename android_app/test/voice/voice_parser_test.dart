@@ -282,4 +282,53 @@ void main() {
       expect(m.hasAutoSelected, isFalse);
     });
   });
+
+  group('VoiceParser - 3-Language Multi-Industry Tests', () {
+    test('English Auto Garage & Flatmate statements', () {
+      final r1 = VoiceParser.parse('Car service 4500 gave to Ramesh');
+      expect(r1.type, EntryType.gave);
+      expect(r1.amountPaise, 450000);
+      expect(r1.personName, 'Ramesh');
+      expect(r1.note?.toLowerCase(), 'car service');
+
+      final r2 = VoiceParser.parse('Room rent 8000 received from Suresh');
+      expect(r2.type, EntryType.received);
+      expect(r2.amountPaise, 800000);
+      expect(r2.personName, 'Suresh');
+      expect(r2.note?.toLowerCase(), 'room rent');
+    });
+
+    test('Hindi / Hinglish Auto Garage, Flatmate & Vendor statements', () {
+      final r1 = VoiceParser.parse('Ramesh bhai ko car servicing ke liye 4500 diya');
+      expect(r1.type, EntryType.gave);
+      expect(r1.amountPaise, 450000);
+      expect(r1.personName, 'Ramesh Bhai');
+      expect(r1.note?.toLowerCase(), 'car servicing');
+
+      final r2 = VoiceParser.parse('Suresh se room rent ka 6000 mila');
+      expect(r2.type, EntryType.received);
+      expect(r2.amountPaise, 600000);
+      expect(r2.personName, 'Suresh');
+      expect(r2.note?.toLowerCase(), 'room rent');
+
+      final r3 = VoiceParser.parse('Vendor payment 15000 bank transfer kiya');
+      expect(r3.type, EntryType.gave);
+      expect(r3.amountPaise, 1500000);
+      expect(r3.note?.toLowerCase(), 'vendor payment');
+    });
+
+    test('Gujarati Auto Garage & Flatmate statements', () {
+      final r1 = VoiceParser.parse('Ramesh bhai ne car servicing na 4500 aapya');
+      expect(r1.type, EntryType.gave);
+      expect(r1.amountPaise, 450000);
+      expect(r1.personName, 'Ramesh Bhai');
+      expect(r1.note?.toLowerCase(), 'car servicing');
+
+      final r2 = VoiceParser.parse('Suresh bhai પાસેથી room rent na 7000 malya');
+      expect(r2.type, EntryType.received);
+      expect(r2.amountPaise, 700000);
+      expect(r2.personName, 'Suresh Bhai');
+      expect(r2.note?.toLowerCase(), 'room rent');
+    });
+  });
 }

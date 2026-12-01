@@ -1419,6 +1419,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Scan UPI QR to Pay'**
   String get settle_qr_title;
+
+  /// No description provided for @backup_subtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Safeguard your ledger data or transfer between devices'**
+  String get backup_subtitle;
+
+  /// No description provided for @backup_exportSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Save encrypted JSON backup'**
+  String get backup_exportSubtitle;
+
+  /// No description provided for @backup_restoreSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore from v1 or v2 JSON backup'**
+  String get backup_restoreSubtitle;
+
+  /// No description provided for @backup_csvSubtitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Import contacts & transactions from paper CSV'**
+  String get backup_csvSubtitle;
+
+  /// No description provided for @error_noPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'No phone number saved for contact'**
+  String get error_noPhone;
+
+  /// No description provided for @settings_saveGroqKey.
+  ///
+  /// In en, this message translates to:
+  /// **'Save Groq Key'**
+  String get settings_saveGroqKey;
+
+  /// No description provided for @settings_proxyUrl.
+  ///
+  /// In en, this message translates to:
+  /// **'Voice Proxy URL (Optional)'**
+  String get settings_proxyUrl;
+
+  /// No description provided for @settings_proxyUrlHint.
+  ///
+  /// In en, this message translates to:
+  /// **'https://...'**
+  String get settings_proxyUrlHint;
+
+  /// No description provided for @form_pickFromContacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick from contacts'**
+  String get form_pickFromContacts;
+
+  /// No description provided for @form_contactsPermissionDenied.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts permission denied. You can enter details manually.'**
+  String get form_contactsPermissionDenied;
+
+  /// No description provided for @form_choosePhoneNumber.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose phone number'**
+  String get form_choosePhoneNumber;
+
+  /// No description provided for @settings_languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'Phone default'**
+  String get settings_languageSystem;
+
+  /// No description provided for @whatsapp_chooseLanguage.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose WhatsApp message language'**
+  String get whatsapp_chooseLanguage;
+
+  /// No description provided for @settings_updatesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'App Version & Updates'**
+  String get settings_updatesTitle;
+
+  /// No description provided for @settings_checkUpdates.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for Updates on GitHub'**
+  String get settings_checkUpdates;
 }
 
 class _AppLocalizationsDelegate

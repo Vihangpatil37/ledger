@@ -12,7 +12,7 @@ class ProfileTable extends Table {
   TextColumn get upiId => text().nullable()();
   TextColumn get upiName => text().nullable()();
   TextColumn get phone => text().nullable()();
-  TextColumn get language => text().withDefault(const Constant('en'))();
+  TextColumn get language => text().withDefault(const Constant('system'))();
   TextColumn get themeMode => text().withDefault(const Constant('system'))();
   TextColumn get byoGroqKey => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import '../../core/theme.dart';
 import '../../l10n/app_localizations.dart';
@@ -25,6 +26,7 @@ class AdaptiveShell extends StatelessWidget {
   }
 
   void _onDestinationSelected(BuildContext context, int index) {
+    HapticFeedback.selectionClick();
     switch (index) {
       case 0:
         context.go('/');
@@ -42,6 +44,7 @@ class AdaptiveShell extends StatelessWidget {
   }
 
   void _handleMicTap(BuildContext context) {
+    HapticFeedback.mediumImpact();
     showVoiceSheet(context);
   }
 

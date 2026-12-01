@@ -219,5 +219,20 @@
   "trash_confirm_empty_message": "ટ્રેશની તમામ આઇટમ્સ કાયમ માટે કાઢી નાખવામાં આવશે. આ પૂર્વવત્ કરી શકાતું નથી.",
   "settle_split_half": "50% ચૂકવણી",
   "settle_split_full": "100% ચૂકવણી",
-  "settle_qr_title": "ચૂકવવા માટે UPI QR સ્કેન કરો"
+  "settle_qr_title": "ચૂકવવા માટે UPI QR સ્કેન કરો",
+  "backup_subtitle": "તમારા ખાતા ડેટાને સુરક્ષિત કરો અથવા ઉપકરણો વચ્ચે સ્થાનાંતરિત કરો",
+  "backup_exportSubtitle": "એન્ક્રિપ્ટેડ JSON બેકઅપ સાચવો",
+  "backup_restoreSubtitle": "v1 અથવા v2 JSON બેકઅપમાંથી પુનઃસ્થાપિત કરો",
+  "backup_csvSubtitle": "પેપર CSV માંથી સંપર્કો અને વ્યવહારો આયાત કરો",
+  "error_noPhone": "સંપર્ક માટે કોઈ ફોન નંબર સાચવેલ નથી",
+  "settings_saveGroqKey": "Groq કી સાચવો",
+  "settings_proxyUrl": "વોઇસ પ્રોક્સી URL (વૈકલ્પિક)",
+  "settings_proxyUrlHint": "https://...",
+  "form_pickFromContacts": "કોન્ટેક્ટ્સમાંથી પસંદ કરો",
+  "form_contactsPermissionDenied": "કોન્ટેક્ટ્સની પરવાનગી નકારી. તમે વિગતો જાતે દાખલ કરી શકો છો.",
+  "form_choosePhoneNumber": "ફોન નંબર પસંદ કરો",
+  "settings_languageSystem": "ફોનની ભાષા",
+  "whatsapp_chooseLanguage": "WhatsApp સંદેશની ભાષા પસંદ કરો",
+  "settings_updatesTitle": "એપ વર્ઝન અને અપડેટ્સ",
+  "settings_checkUpdates": "GitHub પર અપડેટ્સ તપાસો"
 }

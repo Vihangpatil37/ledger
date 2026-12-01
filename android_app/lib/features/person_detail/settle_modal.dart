@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
+import '../../domain/services/upi_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../models/ui_models.dart';
 import '../providers.dart';
@@ -60,11 +62,6 @@ class _SettleModalState extends ConsumerState<SettleModal> {
     });
   }
 
-  String _buildUpiUri(String upiId, String upiName, String amount) {
-    final encodedPn = Uri.encodeComponent(upiName);
-    return 'upi://pay?pa=$upiId&pn=$encodedPn&am=$amount&cu=INR';
-  }
-
   void _confirmSettle() {
     int paise;
     try {
@@ -79,6 +76,7 @@ class _SettleModalState extends ConsumerState<SettleModal> {
     final isDebtor = widget.person.balancePaise > 0;
     final entryType = isDebtor ? EntryType.received : EntryType.gave;
 
+    HapticFeedback.mediumImpact();
     ref.read(entriesProvider.notifier).addEntry(
       personId: widget.person.id,
       personName: widget.person.name,
@@ -97,8 +95,16 @@ class _SettleModalState extends ConsumerState<SettleModal> {
     final profile = ref.watch(profileProvider);
 
     final currentAmount = _amountController.text.trim();
-    final hasUpi = profile.upiId != null && profile.upiId!.isNotEmpty;
-    final upiUri = hasUpi ? _buildUpiUri(profile.upiId!, profile.upiName ?? profile.shopName, currentAmount) : '';
+    final parsedPaise = Money.tryParsePaise(currentAmount);
+    final upiUri = profile.upiId != null
+        ? UpiService.buildUpiUri(
+            pa: profile.upiId!,
+            pn: profile.upiName ?? profile.shopName,
+            amountPaise: parsedPaise,
+            tn: 'Khata Settlement',
+          )
+        : null;
+    final hasUpi = upiUri != null;
 
     return Container(
       decoration: BoxDecoration(
