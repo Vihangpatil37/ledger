@@ -4,7 +4,7 @@ import 'package:dio/dio.dart';
 /// Exception thrown when no transcription gateway is available or offline.
 class OfflineGatewayException implements Exception {
   final String message;
-  const OfflineGatewayException([this.message = 'Voice needs internet. Add the entry manually.']);
+  const OfflineGatewayException([this.message = 'Add a Groq API key in Settings to use voice.']);
 
   @override
   String toString() => message;
@@ -28,6 +28,23 @@ class ByoKeyGateway implements TranscriptionGateway {
     required this.apiKey,
     Dio? dio,
   }) : _dio = dio ?? Dio();
+
+  /// Validates a Groq API key against the lightweight models endpoint without logging the key.
+  static Future<void> testKey(String apiKey, {Dio? dio}) async {
+    final trimmed = apiKey.trim();
+    if (!RegExp(r'^gsk_\S+$').hasMatch(trimmed)) {
+      throw const FormatException('Key must start with gsk_ and contain no spaces');
+    }
+    final client = dio ?? Dio();
+    await client.get(
+      'https://api.groq.com/openai/v1/models',
+      options: Options(
+        headers: {'Authorization': 'Bearer $trimmed'},
+        receiveTimeout: const Duration(seconds: 8),
+        sendTimeout: const Duration(seconds: 8),
+      ),
+    );
+  }
 
   @override
   Future<String> transcribe({

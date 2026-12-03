@@ -53,7 +53,7 @@ void main() {
           isA<OfflineGatewayException>().having(
             (e) => e.message,
             'message',
-            'Voice needs internet. Add the entry manually.',
+            'Add a Groq API key in Settings to use voice.',
           ),
         ),
       );

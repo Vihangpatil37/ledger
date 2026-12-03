@@ -54,9 +54,9 @@
   "person_priorTo": "પહેલાંનું",
   "person_addPhoneNotice": "WhatsApp પર યાદ અપાવવા ફોન નંબર ઉમેરો",
   "person_addNumberLink": "નંબર ઉમેરો",
-  "entry_gave": "ઉધાર આપ્યા",
+  "entry_gave": "આપ્યા (ઉધાર)",
   "entry_gaveHint": "તેમની પાસે લેવાના",
-  "entry_received": "જમા મળ્યા",
+  "entry_received": "પૈસા મળ્યા",
   "entry_receivedHint": "તેમણે પાછા ચૂકવ્યા",
   "entry_amount": "રકમ",
   "entry_note": "નોંધ (મરજિયાત)",
@@ -234,5 +234,9 @@
   "settings_languageSystem": "ફોનની ભાષા",
   "whatsapp_chooseLanguage": "WhatsApp સંદેશની ભાષા પસંદ કરો",
   "settings_updatesTitle": "એપ વર્ઝન અને અપડેટ્સ",
-  "settings_checkUpdates": "GitHub પર અપડેટ્સ તપાસો"
+  "settings_checkUpdates": "GitHub પર અપડેટ્સ તપાસો",
+  "glossary_title": "ખાતાના શબ્દો",
+  "glossary_youllGet": "તમારે લેવાના = ગ્રાહક પાસેથી તમારા પૈસા બાકી છે.",
+  "glossary_advanceJama": "જમા રકમ (એડવાન્સ) = ગ્રાહકે તમને અગાઉથી પૈસા આપ્યા છે.",
+  "glossary_infoTooltip": "ખાતાના શબ્દો સમજો"
 }

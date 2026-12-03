@@ -54,9 +54,9 @@
   "person_priorTo": "से पहले",
   "person_addPhoneNotice": "WhatsApp पर याद दिलाने के लिए फ़ोन नंबर जोड़ें",
   "person_addNumberLink": "नंबर जोड़ें",
-  "entry_gave": "उधार दिया",
+  "entry_gave": "दिया (उधार)",
   "entry_gaveHint": "उनसे लेने हैं",
-  "entry_received": "जमा मिला",
+  "entry_received": "पैसे मिले",
   "entry_receivedHint": "उन्होंने वापस चुकाए",
   "entry_amount": "राशि",
   "entry_note": "विवरण (वैकल्पिक)",
@@ -234,5 +234,9 @@
   "settings_languageSystem": "फ़ोन की भाषा",
   "whatsapp_chooseLanguage": "WhatsApp संदेश की भाषा चुनें",
   "settings_updatesTitle": "ऐप संस्करण और अपडेट",
-  "settings_checkUpdates": "GitHub पर अपडेट जांचें"
+  "settings_checkUpdates": "GitHub पर अपडेट जांचें",
+  "glossary_title": "खाता शब्दावली",
+  "glossary_youllGet": "आपको लेने हैं = ग्राहक पर आपका उधार बाकी है।",
+  "glossary_advanceJama": "जमा राशि (एडवांस) = ग्राहक ने आपको पहले से पैसे जमा किए हैं।",
+  "glossary_infoTooltip": "खाता शब्द समझें"
 }

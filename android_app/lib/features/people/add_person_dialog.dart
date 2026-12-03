@@ -187,6 +187,7 @@ class _AddPersonDialogState extends ConsumerState<AddPersonDialog> {
     final isEditing = widget.personToEdit != null;
 
     return AlertDialog(
+      scrollable: true,
       backgroundColor: colors.surface,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       title: Text(

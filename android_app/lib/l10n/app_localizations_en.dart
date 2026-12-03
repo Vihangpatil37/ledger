@@ -173,13 +173,13 @@ class AppLocalizationsEn extends AppLocalizations {
   String get person_addNumberLink => 'add number';
 
   @override
-  String get entry_gave => 'Udhar';
+  String get entry_gave => 'Gave (Udhar)';
 
   @override
   String get entry_gaveHint => 'they owe you';
 
   @override
-  String get entry_received => 'You received';
+  String get entry_received => 'Received';
 
   @override
   String get entry_receivedHint => 'they paid back';
@@ -737,4 +737,17 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settings_checkUpdates => 'Check for Updates on GitHub';
+
+  @override
+  String get glossary_title => 'Ledger Terms';
+
+  @override
+  String get glossary_youllGet => 'You\'ll get = customer owes you.';
+
+  @override
+  String get glossary_advanceJama =>
+      'Advance (Jama) = customer has paid you in advance.';
+
+  @override
+  String get glossary_infoTooltip => 'Explain ledger terms';
 }

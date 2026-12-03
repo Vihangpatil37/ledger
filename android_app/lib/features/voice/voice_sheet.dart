@@ -15,7 +15,12 @@ Future<void> showVoiceSheet(BuildContext context) {
     context: context,
     isScrollControlled: true,
     backgroundColor: Colors.transparent,
-    builder: (ctx) => const VoiceSheet(),
+    builder: (ctx) => Padding(
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.viewInsetsOf(ctx).bottom,
+      ),
+      child: const VoiceSheet(),
+    ),
   );
 }
 
@@ -83,7 +88,8 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
       ),
       child: SafeArea(
         top: false,
-        child: Column(
+        child: SingleChildScrollView(
+          child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -104,18 +110,23 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    Icon(Icons.mic, color: colors.focus, size: 24),
-                    const SizedBox(width: 8),
-                    Text(
-                      l10n.voice_title,
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            fontWeight: FontWeight.bold,
-                            color: colors.ink,
-                          ),
-                    ),
-                  ],
+                Expanded(
+                  child: Row(
+                    children: [
+                      Icon(Icons.mic, color: colors.focus, size: 24),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          l10n.voice_title,
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.bold,
+                                color: colors.ink,
+                              ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
                 IconButton(
                   icon: const Icon(Icons.close),
@@ -137,6 +148,7 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
               VoiceStatus.error => _buildErrorView(context, state, colors, l10n),
             },
           ],
+          ),
         ),
       ),
     );

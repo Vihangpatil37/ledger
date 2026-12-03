@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:io';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:file_picker/file_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/dates.dart';
@@ -11,6 +14,7 @@ import '../../domain/services/backup_service.dart';
 import '../../domain/services/update_service.dart';
 import '../../l10n/app_localizations.dart';
 import '../providers.dart';
+import '../voice/transcription_gateway.dart';
 
 /// Screen for managing application preferences: Language, ThemeMode, Shop Profile, UPI, BYO Groq Key, and Backups.
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -26,11 +30,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   late TextEditingController _upiIdController;
   late TextEditingController _upiNameController;
   late TextEditingController _groqKeyController;
+  late FocusNode _groqFocusNode;
   late TextEditingController _proxyUrlController;
+  late FocusNode _proxyFocusNode;
   bool _obscureGroqKey = true;
   bool _checkingUpdates = false;
+  bool _testingGroqKey = false;
+  String? _groqError;
+  String? _proxyError;
+  String? _groqTestStatus;
   Timer? _subtitleDebounce;
   Timer? _subtitleSavedIndicatorTimer;
+  Timer? _groqDebounce;
+  Timer? _proxyDebounce;
   bool _subtitleSaved = false;
 
   Future<void> _checkForUpdates() async {
@@ -93,21 +105,149 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     _upiIdController = TextEditingController(text: profile.upiId ?? '');
     _upiNameController = TextEditingController(text: profile.upiName ?? '');
     _groqKeyController = TextEditingController(text: profile.byoGroqKey ?? '');
+    _groqFocusNode = FocusNode()..addListener(_onGroqFocusChanged);
     _proxyUrlController = TextEditingController(text: profile.proxyBaseUrl ?? '');
+    _proxyFocusNode = FocusNode()..addListener(_onProxyFocusChanged);
   }
 
   @override
   void dispose() {
     _subtitleDebounce?.cancel();
     _subtitleSavedIndicatorTimer?.cancel();
+    _groqDebounce?.cancel();
+    _proxyDebounce?.cancel();
     _shopNameFocusNode.removeListener(_onSubtitleFocusChanged);
     _shopNameFocusNode.dispose();
+    _groqFocusNode.removeListener(_onGroqFocusChanged);
+    _groqFocusNode.dispose();
+    _proxyFocusNode.removeListener(_onProxyFocusChanged);
+    _proxyFocusNode.dispose();
     _shopNameController.dispose();
     _upiIdController.dispose();
     _upiNameController.dispose();
     _groqKeyController.dispose();
     _proxyUrlController.dispose();
     super.dispose();
+  }
+
+  static final RegExp _groqKeyRegex = RegExp(r'^gsk_\S+$');
+
+  void _onGroqFocusChanged() {
+    if (!_groqFocusNode.hasFocus) {
+      _groqDebounce?.cancel();
+      _saveGroqKey();
+    }
+  }
+
+  void _onGroqKeyChanged(String value) {
+    final cleaned = value.replaceAll(RegExp(r'\s+'), '');
+    if (cleaned != value) {
+      _groqKeyController.value = TextEditingValue(
+        text: cleaned,
+        selection: TextSelection.collapsed(offset: cleaned.length),
+      );
+    }
+    _groqDebounce?.cancel();
+    if (_groqTestStatus != null || _groqError != null) {
+      setState(() {
+        _groqTestStatus = null;
+        _groqError = null;
+      });
+    }
+    _groqDebounce = Timer(const Duration(milliseconds: 500), _saveGroqKey);
+  }
+
+  Future<void> _saveGroqKey() async {
+    if (!mounted) return;
+    final cleaned = _groqKeyController.text.replaceAll(RegExp(r'\s+'), '');
+    if (cleaned.isNotEmpty && !_groqKeyRegex.hasMatch(cleaned)) {
+      setState(() => _groqError = 'Groq key must start with gsk_ (no spaces)');
+      return;
+    }
+    if (_groqError != null) setState(() => _groqError = null);
+
+    final current = ref.read(profileProvider).byoGroqKey ?? '';
+    if (cleaned == current) return;
+    await ref.read(profileProvider.notifier).update(
+      byoGroqKey: cleaned.isEmpty ? null : cleaned,
+      clearByoGroqKey: cleaned.isEmpty,
+    );
+  }
+
+  void _onProxyFocusChanged() {
+    if (!_proxyFocusNode.hasFocus) {
+      _proxyDebounce?.cancel();
+      _saveProxyUrl();
+    }
+  }
+
+  void _onProxyUrlChanged(String _) {
+    _proxyDebounce?.cancel();
+    if (_proxyError != null) setState(() => _proxyError = null);
+    _proxyDebounce = Timer(const Duration(milliseconds: 500), _saveProxyUrl);
+  }
+
+  bool _isValidHttpsUrl(String raw) {
+    final uri = Uri.tryParse(raw);
+    return uri != null && uri.scheme.toLowerCase() == 'https' && uri.host.isNotEmpty;
+  }
+
+  Future<void> _saveProxyUrl() async {
+    if (!mounted) return;
+    final trimmed = _proxyUrlController.text.trim();
+    if (trimmed.isNotEmpty && !_isValidHttpsUrl(trimmed)) {
+      setState(() => _proxyError = 'Voice Proxy URL must be a valid https:// URL');
+      return;
+    }
+    if (_proxyError != null) setState(() => _proxyError = null);
+
+    final current = ref.read(profileProvider).proxyBaseUrl ?? '';
+    if (trimmed == current) return;
+    await ref.read(profileProvider.notifier).update(
+      proxyBaseUrl: trimmed.isEmpty ? null : trimmed,
+      clearProxyBaseUrl: trimmed.isEmpty,
+    );
+  }
+
+  Future<void> _testGroqKey() async {
+    final key = _groqKeyController.text.replaceAll(RegExp(r'\s+'), '');
+    if (!_groqKeyRegex.hasMatch(key)) {
+      setState(() => _groqError = 'Groq key must start with gsk_ (no spaces)');
+      return;
+    }
+    setState(() {
+      _testingGroqKey = true;
+      _groqError = null;
+      _groqTestStatus = null;
+    });
+    try {
+      await ByoKeyGateway.testKey(key);
+      if (!mounted) return;
+      setState(() => _groqTestStatus = 'Key verified ✓');
+    } on DioException catch (e) {
+      if (!mounted) return;
+      final code = e.response?.statusCode;
+      setState(() {
+        _groqTestStatus = (code == 401 || code == 403)
+            ? 'Invalid Groq key ($code)'
+            : 'Network error — check internet';
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _groqTestStatus = 'Could not verify key');
+    } finally {
+      if (mounted) setState(() => _testingGroqKey = false);
+    }
+  }
+
+  Future<void> _removeGroqKey() async {
+    _groqDebounce?.cancel();
+    _groqKeyController.clear();
+    setState(() {
+      _groqError = null;
+      _groqTestStatus = null;
+    });
+    await ref.read(profileProvider.notifier).update(clearByoGroqKey: true);
   }
 
   void _onSubtitleFocusChanged() {
@@ -175,14 +315,55 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
-  Future<void> _exportJsonBackup() async {
-    final svc = ref.read(backupServiceProvider);
-    final jsonStr = await svc.exportJsonV1();
+  Future<void> _exportXlsxBackup() async {
+    try {
+      final svc = ref.read(backupServiceProvider);
+      final bytes = await svc.exportXlsx();
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/Chai_Ledger_Backup_${Dates.todayIst()}.xlsx');
+      await file.writeAsBytes(bytes, flush: true);
 
-    await Share.share(
-      jsonStr,
-      subject: 'Chai Ledger Backup (${Dates.todayIst()}).json',
-    );
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [
+            XFile(
+              file.path,
+              mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            ),
+          ],
+          subject: 'Chai Ledger Backup (${Dates.todayIst()}).xlsx',
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error exporting Excel: $e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _exportJsonBackup() async {
+    try {
+      final svc = ref.read(backupServiceProvider);
+      final jsonStr = await svc.exportJsonV1();
+      final dir = await getTemporaryDirectory();
+      final file = File('${dir.path}/Chai_Ledger_Backup_${Dates.todayIst()}.json');
+      await file.writeAsString(jsonStr, flush: true);
+
+      await SharePlus.instance.share(
+        ShareParams(
+          files: [XFile(file.path, mimeType: 'application/json')],
+          subject: 'Chai Ledger Backup (${Dates.todayIst()}).json',
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error exporting JSON: $e')),
+        );
+      }
+    }
   }
 
   Future<void> _restoreJsonBackup() async {
@@ -229,67 +410,90 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
   }
 
-  Future<void> _importCsv() async {
+  Future<void> _importSpreadsheet() async {
     try {
       final files = await FilePicker.pickFiles(
         type: FileType.custom,
-        allowedExtensions: ['csv', 'txt'],
+        allowedExtensions: ['xlsx', 'csv', 'txt'],
       );
 
-      if (files.isNotEmpty) {
-        final bytes = await files.first.readAsBytes();
-        final content = utf8.decode(bytes);
-        final svc = ref.read(backupServiceProvider);
-        final preview = BackupService.importCsv(content);
+      if (files.isEmpty) return;
+      final picked = files.first;
+      final bytes = await picked.readAsBytes();
+      final isXlsx = picked.name.toLowerCase().endsWith('.xlsx');
+      final svc = ref.read(backupServiceProvider);
+      final preview = isXlsx
+          ? BackupService.previewXlsx(bytes)
+          : BackupService.importCsv(utf8.decode(bytes));
 
-        if (!mounted) return;
+      if (!mounted) return;
 
-        final confirmed = await showDialog<bool>(
-          context: context,
-          builder: (ctx) => AlertDialog(
-            title: const Text('Confirm CSV Import'),
-            content: Text(
-              'Found ${preview.totalRows} rows:\n'
-              '• ${preview.validCount} valid transactions\n'
-              '• ${preview.errorCount} skipped / invalid rows\n\n'
-              'Do you want to import ${preview.validCount} transactions into your Khata?',
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(ctx, false),
-                child: const Text('Cancel'),
-              ),
-              FilledButton(
-                onPressed: () => Navigator.pop(ctx, true),
-                child: const Text('Import'),
-              ),
-            ],
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(isXlsx ? 'Confirm Excel (.xlsx) Import' : 'Confirm CSV Import'),
+          content: Text(
+            'Found ${preview.totalRows} rows:\n'
+            '• ${preview.validCount} valid transactions\n'
+            '• ${preview.errorCount} skipped / invalid rows\n\n'
+            'Do you want to import ${preview.validCount} transactions into your Khata?',
           ),
-        );
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(ctx, true),
+              child: const Text('Import'),
+            ),
+          ],
+        ),
+      );
 
-        if (confirmed == true) {
-          final result = await svc.commitCsvImport(preview);
-          if (result.isSuccess) {
-            await ref.read(peopleProvider.notifier).loadFromDb();
-            await ref.read(entriesProvider.notifier).loadFromDb();
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Imported ${result.dataOrNull} transactions successfully ✓')),
-              );
-            }
-          } else {
-            if (mounted) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Import failed: ${result.errorOrNull?.message}')),
-              );
-            }
+      if (confirmed != true) return;
+
+      if (isXlsx) {
+        final result = await svc.importXlsx(bytes);
+        if (result.isSuccess) {
+          final res = result.dataOrNull!;
+          await ref.read(peopleProvider.notifier).loadFromDb();
+          await ref.read(entriesProvider.notifier).loadFromDb();
+          await ref.read(profileProvider.notifier).loadFromDb();
+          if (mounted) {
+            final profile = ref.read(profileProvider);
+            _shopNameController.text = profile.shopName;
+            _upiIdController.text = profile.upiId ?? '';
+            _upiNameController.text = profile.upiName ?? '';
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Imported ${res.peopleCount} contacts, ${res.entriesCount} entries ✓')),
+            );
           }
+        } else if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Import failed: ${result.errorOrNull?.message}')),
+          );
+        }
+      } else {
+        final result = await svc.commitCsvImport(preview);
+        if (result.isSuccess) {
+          await ref.read(peopleProvider.notifier).loadFromDb();
+          await ref.read(entriesProvider.notifier).loadFromDb();
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text('Imported ${result.dataOrNull} transactions successfully ✓')),
+            );
+          }
+        } else if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Import failed: ${result.errorOrNull?.message}')),
+          );
         }
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error reading CSV: $e')),
+          SnackBar(content: Text('Error reading file: $e')),
         );
       }
     }
@@ -528,14 +732,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    Builder(
+                      builder: (context) {
+                        final profile = ref.watch(profileProvider);
+                        final hasKey = profile.byoGroqKey != null && profile.byoGroqKey!.isNotEmpty;
+                        final hasProxy = profile.proxyBaseUrl != null && _isValidHttpsUrl(profile.proxyBaseUrl!);
+                        final modeText = hasProxy
+                            ? 'Using: Voice Proxy (Recommended)'
+                            : (hasKey
+                                ? 'Using: Your Groq key'
+                                : 'Using: Offline only (add a Groq key or Proxy)');
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(
+                            modeText,
+                            key: const Key('voice_mode_indicator'),
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: (hasKey || hasProxy) ? colors.credit : colors.ink.withAlpha(160),
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                     TextField(
+                      key: const Key('groq_api_key_field'),
                       controller: _groqKeyController,
+                      focusNode: _groqFocusNode,
                       obscureText: _obscureGroqKey,
+                      textInputAction: TextInputAction.done,
+                      onChanged: _onGroqKeyChanged,
+                      onSubmitted: (_) {
+                        _groqDebounce?.cancel();
+                        _saveGroqKey();
+                      },
                       style: TextStyle(color: colors.ink),
                       decoration: InputDecoration(
                         labelText: 'Groq API Key',
                         hintText: 'gsk_...',
+                        errorText: _groqError,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         prefixIcon: const Icon(Icons.key_outlined),
                         suffixIcon: IconButton(
@@ -544,13 +782,66 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                       ),
                     ),
+                    if (_groqTestStatus != null) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        _groqTestStatus!,
+                        key: const Key('groq_test_status'),
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: _groqTestStatus!.contains('✓') ? colors.credit : colors.debit,
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const Key('test_groq_key_btn'),
+                            onPressed: _testingGroqKey ? null : _testGroqKey,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colors.focus,
+                              side: BorderSide(color: colors.focus),
+                              minimumSize: const Size(0, 48),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            child: Text(_testingGroqKey ? 'Testing...' : 'Test key'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: OutlinedButton(
+                            key: const Key('remove_groq_key_btn'),
+                            onPressed: _removeGroqKey,
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: colors.debit,
+                              side: BorderSide(color: colors.rule),
+                              minimumSize: const Size(0, 48),
+                              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+                            ),
+                            child: const Text('Remove key'),
+                          ),
+                        ),
+                      ],
+                    ),
                     const SizedBox(height: 12),
                     TextField(
+                      key: const Key('voice_proxy_url_field'),
                       controller: _proxyUrlController,
+                      focusNode: _proxyFocusNode,
+                      textInputAction: TextInputAction.done,
+                      onChanged: _onProxyUrlChanged,
+                      onSubmitted: (_) {
+                        _proxyDebounce?.cancel();
+                        _saveProxyUrl();
+                      },
                       style: TextStyle(color: colors.ink),
                       decoration: InputDecoration(
                         labelText: l10n.settings_proxyUrl,
                         hintText: l10n.settings_proxyUrlHint,
+                        errorText: _proxyError,
                         border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
                         prefixIcon: const Icon(Icons.cloud_outlined),
                       ),
@@ -563,7 +854,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         style: OutlinedButton.styleFrom(
                           foregroundColor: colors.ink,
                           side: BorderSide(color: colors.rule),
-                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          minimumSize: const Size(0, 48),
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                         ),
                         child: Text(l10n.settings_saveGroqKey),
@@ -594,6 +885,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 child: Column(
                   children: [
                     ListTile(
+                      leading: const Icon(Icons.table_view_outlined),
+                      title: const Text('Export Excel (.xlsx)', style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: const Text('Save contacts, entries & profile as .xlsx file'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _exportXlsxBackup,
+                    ),
+                    const Divider(),
+                    ListTile(
+                      leading: const Icon(Icons.table_chart_outlined),
+                      title: const Text('Import Excel / CSV (.xlsx, .csv)', style: TextStyle(fontWeight: FontWeight.bold)),
+                      subtitle: const Text('Import contacts & entries from .xlsx or CSV'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _importSpreadsheet,
+                    ),
+                    const Divider(),
+                    ListTile(
                       leading: const Icon(Icons.download_outlined),
                       title: Text(l10n.backup_exportBtn, style: const TextStyle(fontWeight: FontWeight.bold)),
                       subtitle: Text(l10n.backup_exportSubtitle),
@@ -607,14 +914,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       subtitle: Text(l10n.backup_restoreSubtitle),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _restoreJsonBackup,
-                    ),
-                    const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.table_chart_outlined),
-                      title: Text(l10n.backup_csvBtn, style: const TextStyle(fontWeight: FontWeight.bold)),
-                      subtitle: Text(l10n.backup_csvSubtitle),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: _importCsv,
                     ),
                   ],
                 ),

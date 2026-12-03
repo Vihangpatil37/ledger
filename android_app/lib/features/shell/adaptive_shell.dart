@@ -96,7 +96,14 @@ class AdaptiveShell extends StatelessWidget {
                   ],
                 ),
                 VerticalDivider(width: 1, thickness: 1, color: colors.rule),
-                Expanded(child: navigationShell),
+                Expanded(
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 760),
+                      child: navigationShell,
+                    ),
+                  ),
+                ),
               ],
             ),
           );

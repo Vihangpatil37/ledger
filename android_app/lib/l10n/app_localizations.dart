@@ -427,7 +427,7 @@ abstract class AppLocalizations {
   /// No description provided for @entry_gave.
   ///
   /// In en, this message translates to:
-  /// **'Udhar'**
+  /// **'Gave (Udhar)'**
   String get entry_gave;
 
   /// No description provided for @entry_gaveHint.
@@ -439,7 +439,7 @@ abstract class AppLocalizations {
   /// No description provided for @entry_received.
   ///
   /// In en, this message translates to:
-  /// **'You received'**
+  /// **'Received'**
   String get entry_received;
 
   /// No description provided for @entry_receivedHint.
@@ -1509,6 +1509,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Check for Updates on GitHub'**
   String get settings_checkUpdates;
+
+  /// No description provided for @glossary_title.
+  ///
+  /// In en, this message translates to:
+  /// **'Ledger Terms'**
+  String get glossary_title;
+
+  /// No description provided for @glossary_youllGet.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'ll get = customer owes you.'**
+  String get glossary_youllGet;
+
+  /// No description provided for @glossary_advanceJama.
+  ///
+  /// In en, this message translates to:
+  /// **'Advance (Jama) = customer has paid you in advance.'**
+  String get glossary_advanceJama;
+
+  /// No description provided for @glossary_infoTooltip.
+  ///
+  /// In en, this message translates to:
+  /// **'Explain ledger terms'**
+  String get glossary_infoTooltip;
 }
 
 class _AppLocalizationsDelegate

@@ -227,5 +227,58 @@ void main() {
       final entries = await entryRepo.getAllActiveEntries();
       expect(entries.single.amountPaise, equals(5000));
     });
+
+    test('exportXlsx -> previewXlsx -> importXlsx round-trips contacts, entries, and profile', () async {
+      await profileRepo.saveProfile(ProfileModel(
+        id: 'default',
+        shopName: 'Patel Chai',
+        upiId: 'patel@okaxis',
+        upiName: 'Patel',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ));
+      await personRepo.insertPerson(PersonModel(
+        id: 'p1',
+        name: 'Ramesh',
+        phone: '9876543210',
+        createdAt: DateTime.now(),
+        updatedAt: DateTime.now(),
+      ));
+      await entryRepo.insertEntry(EntryModel(
+        id: 'e1',
+        personId: 'p1',
+        type: EntryType.gave,
+        amountPaise: 25050,
+        note: 'Tea & snacks',
+        createdAt: DateTime.now(),
+      ));
+
+      final xlsxBytes = await service.exportXlsx();
+      expect(xlsxBytes, isNotEmpty);
+
+      final preview = BackupService.previewXlsx(xlsxBytes);
+      expect(preview.totalRows, equals(1));
+      expect(preview.validCount, equals(1));
+      expect(preview.rows.first.amountPaise, equals(25050));
+
+      // Import into fresh repositories
+      final freshPeople = InMemoryPersonRepository();
+      final freshEntries = InMemoryEntryRepository();
+      final freshPromises = InMemoryPromiseRepository();
+      final freshProfile = InMemoryProfileRepository();
+      final freshService = BackupService(
+        personRepository: freshPeople,
+        entryRepository: freshEntries,
+        promiseRepository: freshPromises,
+        profileRepository: freshProfile,
+      );
+
+      final importRes = await freshService.importXlsx(xlsxBytes);
+      expect(importRes.isSuccess, isTrue);
+      expect(importRes.dataOrNull!.peopleCount, equals(1));
+      expect(importRes.dataOrNull!.entriesCount, equals(1));
+      expect((await freshProfile.getProfile())?.shopName, equals('Patel Chai'));
+      expect((await freshEntries.getAllActiveEntries()).single.amountPaise, equals(25050));
+    });
   });
 }

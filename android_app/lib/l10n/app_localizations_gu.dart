@@ -172,13 +172,13 @@ class AppLocalizationsGu extends AppLocalizations {
   String get person_addNumberLink => 'નંબર ઉમેરો';
 
   @override
-  String get entry_gave => 'ઉધાર આપ્યા';
+  String get entry_gave => 'આપ્યા (ઉધાર)';
 
   @override
   String get entry_gaveHint => 'તેમની પાસે લેવાના';
 
   @override
-  String get entry_received => 'જમા મળ્યા';
+  String get entry_received => 'પૈસા મળ્યા';
 
   @override
   String get entry_receivedHint => 'તેમણે પાછા ચૂકવ્યા';
@@ -735,4 +735,18 @@ class AppLocalizationsGu extends AppLocalizations {
 
   @override
   String get settings_checkUpdates => 'GitHub પર અપડેટ્સ તપાસો';
+
+  @override
+  String get glossary_title => 'ખાતાના શબ્દો';
+
+  @override
+  String get glossary_youllGet =>
+      'તમારે લેવાના = ગ્રાહક પાસેથી તમારા પૈસા બાકી છે.';
+
+  @override
+  String get glossary_advanceJama =>
+      'જમા રકમ (એડવાન્સ) = ગ્રાહકે તમને અગાઉથી પૈસા આપ્યા છે.';
+
+  @override
+  String get glossary_infoTooltip => 'ખાતાના શબ્દો સમજો';
 }

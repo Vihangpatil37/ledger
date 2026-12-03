@@ -173,13 +173,13 @@ class AppLocalizationsHi extends AppLocalizations {
   String get person_addNumberLink => 'नंबर जोड़ें';
 
   @override
-  String get entry_gave => 'उधार दिया';
+  String get entry_gave => 'दिया (उधार)';
 
   @override
   String get entry_gaveHint => 'उनसे लेने हैं';
 
   @override
-  String get entry_received => 'जमा मिला';
+  String get entry_received => 'पैसे मिले';
 
   @override
   String get entry_receivedHint => 'उन्होंने वापस चुकाए';
@@ -734,4 +734,18 @@ class AppLocalizationsHi extends AppLocalizations {
 
   @override
   String get settings_checkUpdates => 'GitHub पर अपडेट जांचें';
+
+  @override
+  String get glossary_title => 'खाता शब्दावली';
+
+  @override
+  String get glossary_youllGet =>
+      'आपको लेने हैं = ग्राहक पर आपका उधार बाकी है।';
+
+  @override
+  String get glossary_advanceJama =>
+      'जमा राशि (एडवांस) = ग्राहक ने आपको पहले से पैसे जमा किए हैं।';
+
+  @override
+  String get glossary_infoTooltip => 'खाता शब्द समझें';
 }

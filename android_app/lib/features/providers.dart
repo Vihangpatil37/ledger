@@ -382,20 +382,14 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
     }
   }
 
-  static const _seededDemoKey = 'has_seeded_demo';
-  static const _secureStorage = FlutterSecureStorage();
   bool _isSeedingPeople = false;
 
   Future<void> _seedInitialData() async {
+    // Only seed demo fixtures under flutter test; fresh app installs start empty.
+    if (!Platform.environment.containsKey('FLUTTER_TEST')) return;
     if (_isSeedingPeople) return;
     _isSeedingPeople = true;
     try {
-      if (!Platform.environment.containsKey('FLUTTER_TEST')) {
-        try {
-          final alreadySeeded = await _secureStorage.read(key: _seededDemoKey);
-          if (alreadySeeded == 'true') return;
-        } catch (_) {}
-      }
 
       final existing = await _db.peopleDao.getAllPeople();
       if (existing.isNotEmpty) return;
@@ -445,9 +439,6 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
           createdAt: Value(now),
         ));
       });
-      try {
-        await _secureStorage.write(key: _seededDemoKey, value: 'true');
-      } catch (_) {}
     } finally {
       _isSeedingPeople = false;
     }

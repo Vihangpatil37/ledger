@@ -21,7 +21,7 @@ class UpdateCheckResult {
 
 /// Checks GitHub Releases for newer Android APK builds on Vihangpatil37/ledger-app.
 class UpdateService {
-  static const String currentVersion = '1.0.1';
+  static const String currentVersion = '1.1.0';
   static const String latestReleaseApiUrl =
       'https://api.github.com/repos/Vihangpatil37/ledger-app/releases/latest';
   static const String releasesPageUrl =

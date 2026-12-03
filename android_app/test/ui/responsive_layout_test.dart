@@ -214,4 +214,57 @@ void main() {
 
     expect(find.byKey(const Key('people_search_clear')), findsOneWidget);
   });
+
+  testWidgets('Narrow 320dp layout has no overflows across screens', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(320, 568);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: ChaiLedgerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Open PersonDetailScreen on 320dp
+    await tester.ensureVisible(find.text('Ramesh Patel').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Ramesh Patel').first);
+    await tester.pumpAndSettle();
+    expect(find.byType(BackButton), findsOneWidget);
+
+    await tester.tap(find.byType(BackButton));
+    await tester.pumpAndSettle();
+
+    // Visit People and Settings on 320dp
+    await tester.tap(find.descendant(of: find.byType(BottomAppBar), matching: find.byIcon(Icons.people_outline)));
+    await tester.pumpAndSettle();
+    await tester.tap(find.descendant(of: find.byType(BottomAppBar), matching: find.byIcon(Icons.settings_outlined)));
+    await tester.pumpAndSettle();
+  });
+
+  testWidgets('Wide 1024dp layout constrains content maxWidth to 760', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(1024, 768);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: ChaiLedgerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final boxFinder = find.byWidgetPredicate(
+      (w) => w is ConstrainedBox && w.constraints.maxWidth == 760,
+    );
+    expect(boxFinder, findsOneWidget);
+  });
 }

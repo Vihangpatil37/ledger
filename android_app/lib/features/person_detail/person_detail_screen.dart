@@ -11,6 +11,7 @@ import '../../domain/models/person_model.dart';
 import '../../domain/models/profile_model.dart';
 import '../../domain/services/whatsapp_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/glossary_sheet.dart';
 import '../common/whatsapp_language_picker.dart';
 import '../entry/entry_form_sheet.dart';
 import '../models/ui_models.dart';
@@ -178,7 +179,11 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
           ),
         ],
       ),
-      body: SingleChildScrollView(
+      body: Align(
+        alignment: Alignment.topCenter,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 760),
+          child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -257,9 +262,12 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                       children: [
                         Icon(Icons.event, size: 18, color: colors.focus),
                         const SizedBox(width: 8),
-                        Text(
-                          'Promise: ${person.promiseDate}',
-                          style: TextStyle(fontWeight: FontWeight.bold, color: colors.focus, fontSize: 13),
+                        Flexible(
+                          child: Text(
+                            'Promise: ${Dates.formatDisplayDate(person.promiseDate)}',
+                            style: TextStyle(fontWeight: FontWeight.bold, color: colors.focus, fontSize: 13),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                         if (person.promiseNote != null)
                           Expanded(
@@ -300,12 +308,17 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                                 style: TextStyle(fontSize: 12, color: colors.ink.withAlpha(150)),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                Money.formatInr(gaveTotal),
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.debit,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  Money.formatInr(gaveTotal),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: colors.debit,
+                                    fontFeatures: KhataTheme.tabularFigures,
+                                  ),
                                 ),
                               ),
                             ],
@@ -322,12 +335,17 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                                 style: TextStyle(fontSize: 12, color: colors.ink.withAlpha(150)),
                               ),
                               const SizedBox(height: 4),
-                              Text(
-                                Money.formatInr(receivedTotal),
-                                style: TextStyle(
-                                  fontSize: 18,
-                                  fontWeight: FontWeight.bold,
-                                  color: colors.credit,
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(
+                                  Money.formatInr(receivedTotal),
+                                  style: TextStyle(
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.bold,
+                                    color: colors.credit,
+                                    fontFeatures: KhataTheme.tabularFigures,
+                                  ),
                                 ),
                               ),
                             ],
@@ -340,14 +358,26 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Expanded(
-                          child: Text(
-                            l10n.person_runningBalance,
-                            style: TextStyle(
-                              fontSize: 15,
-                              fontWeight: FontWeight.bold,
-                              color: colors.ink,
-                            ),
-                            overflow: TextOverflow.ellipsis,
+                          child: Row(
+                            children: [
+                              Flexible(
+                                child: Text(
+                                  l10n.person_runningBalance,
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: colors.ink,
+                                  ),
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              IconButton(
+                                key: const Key('person_glossary_btn'),
+                                icon: Icon(Icons.info_outline, size: 18, color: colors.ink.withAlpha(150)),
+                                tooltip: l10n.glossary_infoTooltip,
+                                onPressed: () => GlossarySheet.show(context),
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 8),
@@ -383,7 +413,11 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: Text(l10n.person_settleBalance, style: const TextStyle(fontSize: 12)),
+                    label: Text(
+                      l10n.person_settleBalance,
+                      style: const TextStyle(fontSize: 12),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -397,7 +431,11 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.event, size: 18),
-                    label: Text(l10n.queue_promise, style: const TextStyle(fontSize: 12)),
+                    label: Text(
+                      l10n.queue_promise,
+                      style: const TextStyle(fontSize: 12),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],
@@ -415,7 +453,11 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.chat, size: 18),
-                    label: Text(l10n.person_remindWhatsApp, style: const TextStyle(fontSize: 12)),
+                    label: Text(
+                      l10n.person_remindWhatsApp,
+                      style: const TextStyle(fontSize: 12),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -429,7 +471,11 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                     ),
                     icon: const Icon(Icons.add, size: 18),
-                    label: Text(l10n.person_quickEntry, style: const TextStyle(fontSize: 12)),
+                    label: Text(
+                      l10n.person_quickEntry.replaceFirst(RegExp(r'^\+\s*'), ''),
+                      style: const TextStyle(fontSize: 12),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
                 ),
               ],
@@ -602,6 +648,8 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
 
             const SizedBox(height: 88),
           ],
+        ),
+        ),
         ),
       ),
     );

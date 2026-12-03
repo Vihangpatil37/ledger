@@ -2,6 +2,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:connectivity_plus/connectivity_plus.dart';
+import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -73,6 +74,7 @@ class VoiceController extends Notifier<VoiceState> {
   late Connectivity _connectivity;
 
   Timer? _durationTimer;
+  String? _lastTempAudioPath;
   static const int maxRecordingSeconds = 60;
   static const int maxAudioFileBytes = 1048576; // 1MB limit
   static const String consentStorageKey = 'chai_ledger_voice_consent_granted';
@@ -85,7 +87,7 @@ class VoiceController extends Notifier<VoiceState> {
 
     ref.onDispose(() {
       _durationTimer?.cancel();
-      _cleanupTempAudio(state.tempAudioPath);
+      _cleanupTempAudio(_lastTempAudioPath);
       _recorder.dispose();
     });
 
@@ -145,14 +147,20 @@ class VoiceController extends Notifier<VoiceState> {
     return false;
   }
 
-  /// Checks if network connectivity is available.
+  /// Checks if network connectivity is available, with a DNS fallback if connectivity_plus reports none or throws.
   Future<bool> checkConnectivity() async {
     try {
       final results = await _connectivity.checkConnectivity();
-      if (results.contains(ConnectivityResult.none) || results.isEmpty) {
-        return false;
+      if (results.any((r) => r != ConnectivityResult.none)) {
+        return true;
       }
-      return true;
+    } catch (_) {
+      // Fall through to DNS lookup
+    }
+    try {
+      final lookup = await InternetAddress.lookup('api.groq.com')
+          .timeout(const Duration(seconds: 2));
+      return lookup.isNotEmpty && lookup.first.rawAddress.isNotEmpty;
     } catch (_) {
       return false;
     }
@@ -205,6 +213,7 @@ class VoiceController extends Notifier<VoiceState> {
         path: filePath,
       );
 
+      _lastTempAudioPath = filePath;
       state = VoiceState(
         status: VoiceStatus.listening,
         durationSeconds: 0,
@@ -311,9 +320,21 @@ class VoiceController extends Notifier<VoiceState> {
         errorMessage: null,
       );
     } catch (e) {
-      final msg = e is OfflineGatewayException
-          ? e.message
-          : (e is FormatException ? e.message : e.toString());
+      String msg;
+      if (e is OfflineGatewayException) {
+        msg = e.message;
+      } else if (e is FormatException) {
+        msg = e.message;
+      } else if (e is DioException) {
+        final code = e.response?.statusCode;
+        if (code == 401 || code == 403) {
+          msg = 'Invalid Groq API key. Check Settings.';
+        } else {
+          msg = 'Could not reach transcription server. Check internet.';
+        }
+      } else {
+        msg = e.toString();
+      }
       state = state.copyWith(
         status: VoiceStatus.error,
         errorMessage: msg,

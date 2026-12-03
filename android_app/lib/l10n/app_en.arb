@@ -54,9 +54,9 @@
   "person_priorTo": "prior to",
   "person_addPhoneNotice": "Add a phone number to enable WhatsApp reminders",
   "person_addNumberLink": "add number",
-  "entry_gave": "Udhar",
+  "entry_gave": "Gave (Udhar)",
   "entry_gaveHint": "they owe you",
-  "entry_received": "You received",
+  "entry_received": "Received",
   "entry_receivedHint": "they paid back",
   "entry_amount": "Amount",
   "entry_note": "Note (optional)",
@@ -234,5 +234,9 @@
   "settings_languageSystem": "Phone default",
   "whatsapp_chooseLanguage": "Choose WhatsApp message language",
   "settings_updatesTitle": "App Version & Updates",
-  "settings_checkUpdates": "Check for Updates on GitHub"
+  "settings_checkUpdates": "Check for Updates on GitHub",
+  "glossary_title": "Ledger Terms",
+  "glossary_youllGet": "You'll get = customer owes you.",
+  "glossary_advanceJama": "Advance (Jama) = customer has paid you in advance.",
+  "glossary_infoTooltip": "Explain ledger terms"
 }

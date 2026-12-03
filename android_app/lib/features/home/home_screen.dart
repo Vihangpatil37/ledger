@@ -9,6 +9,7 @@ import '../../domain/models/enums.dart' as domain_enums;
 import '../../domain/models/profile_model.dart';
 import '../../domain/services/whatsapp_service.dart';
 import '../../l10n/app_localizations.dart';
+import '../common/glossary_sheet.dart';
 import '../common/whatsapp_language_picker.dart';
 import '../entry/entry_form_sheet.dart';
 import '../models/ui_models.dart';
@@ -412,14 +413,18 @@ class _TotalsCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 220),
-                        child: Text(
-                          summary.formattedYoullGet,
+                        child: FittedBox(
                           key: ValueKey(summary.formattedYoullGet),
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: colors.debit,
-                            fontFeatures: KhataTheme.tabularFigures,
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            summary.formattedYoullGet,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: colors.debit,
+                              fontFeatures: KhataTheme.tabularFigures,
+                            ),
                           ),
                         ),
                       ),
@@ -444,14 +449,18 @@ class _TotalsCard extends StatelessWidget {
                       const SizedBox(height: 4),
                       AnimatedSwitcher(
                         duration: const Duration(milliseconds: 220),
-                        child: Text(
-                          summary.formattedYoullGive,
+                        child: FittedBox(
                           key: ValueKey(summary.formattedYoullGive),
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: colors.credit,
-                            fontFeatures: KhataTheme.tabularFigures,
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            summary.formattedYoullGive,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: colors.credit,
+                              fontFeatures: KhataTheme.tabularFigures,
+                            ),
                           ),
                         ),
                       ),
@@ -470,14 +479,26 @@ class _TotalsCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Expanded(
-                  child: Text(
-                    l10n.home_netBalance,
-                    style: TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                      color: colors.ink,
-                    ),
-                    overflow: TextOverflow.ellipsis,
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          l10n.home_netBalance,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: colors.ink,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      IconButton(
+                        key: const Key('home_glossary_btn'),
+                        icon: Icon(Icons.info_outline, size: 18, color: colors.ink.withAlpha(150)),
+                        tooltip: l10n.glossary_infoTooltip,
+                        onPressed: () => GlossarySheet.show(context),
+                      ),
+                    ],
                   ),
                 ),
                 AnimatedSwitcher(

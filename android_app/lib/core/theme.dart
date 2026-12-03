@@ -47,7 +47,7 @@ class KhataColors extends ThemeExtension<KhataColors> {
     debit: Color(0xFFB93826),
     credit: Color(0xFF246645),
     focus: Color(0xFF3B5BDB),
-    whatsapp: Color(0xFF128C7E),
+    whatsapp: Color(0xFF0F766E),
     warning: Color(0xFFB45309),
     debitLight: Color(0xFFFDF0ED),
     creditLight: Color(0xFFEDF7F1),
