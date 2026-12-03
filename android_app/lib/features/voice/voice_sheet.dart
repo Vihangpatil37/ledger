@@ -385,29 +385,33 @@ class _VoiceSheetState extends ConsumerState<VoiceSheet>
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   // Type Badge
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 12, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: isGave ? colors.debitLight : colors.creditLight,
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: isGave ? colors.debit : colors.credit,
+                  Flexible(
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 6),
+                      decoration: BoxDecoration(
+                        color: isGave ? colors.debitLight : colors.creditLight,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(
+                          color: isGave ? colors.debit : colors.credit,
+                        ),
                       ),
-                    ),
-                    child: Text(
-                      isGave ? l10n.entry_gave : l10n.entry_received,
-                      style: TextStyle(
-                        fontWeight: FontWeight.bold,
-                        color: isGave ? colors.debit : colors.credit,
-                        fontSize: 13,
+                      child: Text(
+                        isGave ? l10n.entry_gave : l10n.entry_received,
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          color: isGave ? colors.debit : colors.credit,
+                          fontSize: 13,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
                   ),
+                  const SizedBox(width: 8),
 
                   // Editable Amount
                   SizedBox(
-                    width: 140,
+                    width: 130,
                     child: TextField(
                       controller: _amountController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
