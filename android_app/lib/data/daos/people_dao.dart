@@ -14,10 +14,13 @@ class PeopleDao extends DatabaseAccessor<AppDatabase> with _$PeopleDaoMixin {
         .get();
   }
 
-  /// Retrieves active customers (non-deleted), optionally filtered by search text.
-  Future<List<Person>> getActivePeople({String? search}) {
+  /// Retrieves active customers (non-deleted), optionally filtered by [bookId] and [search] text.
+  Future<List<Person>> getActivePeople({String? search, String? bookId}) {
     final query = select(peopleTable)
       ..where((tbl) => tbl.deletedAt.isNull());
+    if (bookId != null) {
+      query.where((tbl) => tbl.bookId.equals(bookId));
+    }
     if (search != null && search.trim().isNotEmpty) {
       final term = '%${search.trim()}%';
       query.where((tbl) => tbl.name.like(term) | tbl.phone.like(term));
@@ -27,9 +30,12 @@ class PeopleDao extends DatabaseAccessor<AppDatabase> with _$PeopleDaoMixin {
   }
 
   /// Watches active customers (non-deleted) with live reactive updates.
-  Stream<List<Person>> watchActivePeople({String? search}) {
+  Stream<List<Person>> watchActivePeople({String? search, String? bookId}) {
     final query = select(peopleTable)
       ..where((tbl) => tbl.deletedAt.isNull());
+    if (bookId != null) {
+      query.where((tbl) => tbl.bookId.equals(bookId));
+    }
     if (search != null && search.trim().isNotEmpty) {
       final term = '%${search.trim()}%';
       query.where((tbl) => tbl.name.like(term) | tbl.phone.like(term));
@@ -50,10 +56,17 @@ class PeopleDao extends DatabaseAccessor<AppDatabase> with _$PeopleDaoMixin {
         .watchSingleOrNull();
   }
 
-  /// Checks if an active customer with [phone] already exists, excluding [excludePersonId] if provided.
-  Future<Person?> findActiveByPhone(String phone, {String? excludePersonId}) {
+  /// Checks if an active customer with [phone] already exists in [bookId], excluding [excludePersonId] if provided.
+  Future<Person?> findActiveByPhone(
+    String phone, {
+    String? excludePersonId,
+    String? bookId,
+  }) {
     final query = select(peopleTable)
       ..where((tbl) => tbl.deletedAt.isNull() & tbl.phone.equals(phone));
+    if (bookId != null) {
+      query.where((tbl) => tbl.bookId.equals(bookId));
+    }
     if (excludePersonId != null) {
       query.where((tbl) => tbl.id.equals(excludePersonId).not());
     }

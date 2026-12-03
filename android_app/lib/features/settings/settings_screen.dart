@@ -656,6 +656,37 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             const SizedBox(height: 24),
 
+            // 3b. Privacy & Security (Screenshot & Recents Protection)
+            _SectionHeader(
+              title: 'Privacy & Security',
+              subtitle: 'Protect balances from screenshots and Android recent apps preview',
+              colors: colors,
+            ),
+            const SizedBox(height: 8),
+            Card(
+              elevation: 0,
+              color: colors.surface,
+              shape: RoundedRectangleBorder(
+                side: BorderSide(color: colors.rule),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: SwitchListTile(
+                key: const Key('block_screenshots_switch'),
+                title: Text(
+                  'Block screenshots & hide in recent apps',
+                  style: TextStyle(fontWeight: FontWeight.w600, color: colors.ink),
+                ),
+                subtitle: Text(
+                  'Hides ledger screens in Recent Apps and blocks screen capture',
+                  style: TextStyle(fontSize: 12, color: colors.ink.withAlpha(150)),
+                ),
+                value: ref.watch(profileProvider).blockScreenshots,
+                onChanged: (val) =>
+                    ref.read(profileProvider.notifier).update(blockScreenshots: val),
+              ),
+            ),
+            const SizedBox(height: 24),
+
             // 4. UPI Payment Handle
             _SectionHeader(
               title: l10n.settings_upiTitle,

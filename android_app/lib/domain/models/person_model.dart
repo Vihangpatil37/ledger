@@ -2,6 +2,7 @@ import '../../core/dates.dart';
 
 class PersonModel {
   final String id;
+  final String bookId;
   final String name;
   final String? phone;
   final String? promiseDate;
@@ -14,6 +15,7 @@ class PersonModel {
 
   const PersonModel({
     required this.id,
+    this.bookId = 'default',
     required this.name,
     this.phone,
     this.promiseDate,
@@ -29,6 +31,7 @@ class PersonModel {
 
   PersonModel copyWith({
     String? id,
+    String? bookId,
     String? name,
     String? phone,
     bool clearPhone = false,
@@ -47,6 +50,7 @@ class PersonModel {
   }) {
     return PersonModel(
       id: id ?? this.id,
+      bookId: bookId ?? this.bookId,
       name: name ?? this.name,
       phone: clearPhone ? null : (phone ?? this.phone),
       promiseDate: clearPromiseDate ? null : (promiseDate ?? this.promiseDate),
@@ -62,6 +66,7 @@ class PersonModel {
   Map<String, dynamic> toJson() {
     return {
       'id': id,
+      'bookId': bookId,
       'name': name,
       'phone': phone,
       'promiseDate': promiseDate,
@@ -77,6 +82,9 @@ class PersonModel {
   factory PersonModel.fromJson(Map<String, dynamic> json) {
     return PersonModel(
       id: json['id'] as String,
+      bookId: (json['bookId'] as String?)?.trim().isNotEmpty == true
+          ? (json['bookId'] as String).trim()
+          : 'default',
       name: json['name'] as String,
       phone: json['phone'] as String?,
       promiseDate: json['promiseDate'] != null ? Dates.formatDate(DateTime.tryParse(json['promiseDate'] as String) ?? DateTime.now()) : null,

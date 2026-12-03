@@ -3,6 +3,314 @@
 part of 'app_database.dart';
 
 // ignore_for_file: type=lint
+class $BooksTableTable extends BooksTable
+    with TableInfo<$BooksTableTable, Book> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $BooksTableTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: false,
+    defaultValue: currentDateAndTime,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, createdAt, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'books';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<Book> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  Book map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return Book(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $BooksTableTable createAlias(String alias) {
+    return $BooksTableTable(attachedDatabase, alias);
+  }
+}
+
+class Book extends DataClass implements Insertable<Book> {
+  final String id;
+  final String name;
+  final DateTime createdAt;
+  final DateTime updatedAt;
+  const Book({
+    required this.id,
+    required this.name,
+    required this.createdAt,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['name'] = Variable<String>(name);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  BooksTableCompanion toCompanion(bool nullToAbsent) {
+    return BooksTableCompanion(
+      id: Value(id),
+      name: Value(name),
+      createdAt: Value(createdAt),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory Book.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return Book(
+      id: serializer.fromJson<String>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'name': serializer.toJson<String>(name),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  Book copyWith({
+    String? id,
+    String? name,
+    DateTime? createdAt,
+    DateTime? updatedAt,
+  }) => Book(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  Book copyWithCompanion(BooksTableCompanion data) {
+    return Book(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('Book(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, createdAt, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is Book &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.createdAt == this.createdAt &&
+          other.updatedAt == this.updatedAt);
+}
+
+class BooksTableCompanion extends UpdateCompanion<Book> {
+  final Value<String> id;
+  final Value<String> name;
+  final Value<DateTime> createdAt;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const BooksTableCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  BooksTableCompanion.insert({
+    required String id,
+    required String name,
+    this.createdAt = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       name = Value(name);
+  static Insertable<Book> custom({
+    Expression<String>? id,
+    Expression<String>? name,
+    Expression<DateTime>? createdAt,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (createdAt != null) 'created_at': createdAt,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  BooksTableCompanion copyWith({
+    Value<String>? id,
+    Value<String>? name,
+    Value<DateTime>? createdAt,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return BooksTableCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      createdAt: createdAt ?? this.createdAt,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('BooksTableCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ProfileTableTable extends ProfileTable
     with TableInfo<$ProfileTableTable, Profile> {
   @override
@@ -93,6 +401,33 @@ class $ProfileTableTable extends ProfileTable
     requiredDuringInsert: false,
     defaultValue: const Constant('system'),
   );
+  static const VerificationMeta _activeBookIdMeta = const VerificationMeta(
+    'activeBookId',
+  );
+  @override
+  late final GeneratedColumn<String> activeBookId = GeneratedColumn<String>(
+    'active_book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('default'),
+  );
+  static const VerificationMeta _blockScreenshotsMeta = const VerificationMeta(
+    'blockScreenshots',
+  );
+  @override
+  late final GeneratedColumn<bool> blockScreenshots = GeneratedColumn<bool>(
+    'block_screenshots',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("block_screenshots" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
   static const VerificationMeta _byoGroqKeyMeta = const VerificationMeta(
     'byoGroqKey',
   );
@@ -138,6 +473,8 @@ class $ProfileTableTable extends ProfileTable
     phone,
     language,
     themeMode,
+    activeBookId,
+    blockScreenshots,
     byoGroqKey,
     createdAt,
     updatedAt,
@@ -199,6 +536,24 @@ class $ProfileTableTable extends ProfileTable
       context.handle(
         _themeModeMeta,
         themeMode.isAcceptableOrUnknown(data['theme_mode']!, _themeModeMeta),
+      );
+    }
+    if (data.containsKey('active_book_id')) {
+      context.handle(
+        _activeBookIdMeta,
+        activeBookId.isAcceptableOrUnknown(
+          data['active_book_id']!,
+          _activeBookIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('block_screenshots')) {
+      context.handle(
+        _blockScreenshotsMeta,
+        blockScreenshots.isAcceptableOrUnknown(
+          data['block_screenshots']!,
+          _blockScreenshotsMeta,
+        ),
       );
     }
     if (data.containsKey('byo_groq_key')) {
@@ -263,6 +618,14 @@ class $ProfileTableTable extends ProfileTable
         DriftSqlType.string,
         data['${effectivePrefix}theme_mode'],
       )!,
+      activeBookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}active_book_id'],
+      )!,
+      blockScreenshots: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}block_screenshots'],
+      )!,
       byoGroqKey: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}byo_groq_key'],
@@ -293,6 +656,8 @@ class Profile extends DataClass implements Insertable<Profile> {
   final String? phone;
   final String language;
   final String themeMode;
+  final String activeBookId;
+  final bool blockScreenshots;
   final String? byoGroqKey;
   final DateTime createdAt;
   final DateTime updatedAt;
@@ -305,6 +670,8 @@ class Profile extends DataClass implements Insertable<Profile> {
     this.phone,
     required this.language,
     required this.themeMode,
+    required this.activeBookId,
+    required this.blockScreenshots,
     this.byoGroqKey,
     required this.createdAt,
     required this.updatedAt,
@@ -330,6 +697,8 @@ class Profile extends DataClass implements Insertable<Profile> {
     }
     map['language'] = Variable<String>(language);
     map['theme_mode'] = Variable<String>(themeMode);
+    map['active_book_id'] = Variable<String>(activeBookId);
+    map['block_screenshots'] = Variable<bool>(blockScreenshots);
     if (!nullToAbsent || byoGroqKey != null) {
       map['byo_groq_key'] = Variable<String>(byoGroqKey);
     }
@@ -358,6 +727,8 @@ class Profile extends DataClass implements Insertable<Profile> {
           : Value(phone),
       language: Value(language),
       themeMode: Value(themeMode),
+      activeBookId: Value(activeBookId),
+      blockScreenshots: Value(blockScreenshots),
       byoGroqKey: byoGroqKey == null && nullToAbsent
           ? const Value.absent()
           : Value(byoGroqKey),
@@ -380,6 +751,8 @@ class Profile extends DataClass implements Insertable<Profile> {
       phone: serializer.fromJson<String?>(json['phone']),
       language: serializer.fromJson<String>(json['language']),
       themeMode: serializer.fromJson<String>(json['themeMode']),
+      activeBookId: serializer.fromJson<String>(json['activeBookId']),
+      blockScreenshots: serializer.fromJson<bool>(json['blockScreenshots']),
       byoGroqKey: serializer.fromJson<String?>(json['byoGroqKey']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
       updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
@@ -397,6 +770,8 @@ class Profile extends DataClass implements Insertable<Profile> {
       'phone': serializer.toJson<String?>(phone),
       'language': serializer.toJson<String>(language),
       'themeMode': serializer.toJson<String>(themeMode),
+      'activeBookId': serializer.toJson<String>(activeBookId),
+      'blockScreenshots': serializer.toJson<bool>(blockScreenshots),
       'byoGroqKey': serializer.toJson<String?>(byoGroqKey),
       'createdAt': serializer.toJson<DateTime>(createdAt),
       'updatedAt': serializer.toJson<DateTime>(updatedAt),
@@ -412,6 +787,8 @@ class Profile extends DataClass implements Insertable<Profile> {
     Value<String?> phone = const Value.absent(),
     String? language,
     String? themeMode,
+    String? activeBookId,
+    bool? blockScreenshots,
     Value<String?> byoGroqKey = const Value.absent(),
     DateTime? createdAt,
     DateTime? updatedAt,
@@ -424,6 +801,8 @@ class Profile extends DataClass implements Insertable<Profile> {
     phone: phone.present ? phone.value : this.phone,
     language: language ?? this.language,
     themeMode: themeMode ?? this.themeMode,
+    activeBookId: activeBookId ?? this.activeBookId,
+    blockScreenshots: blockScreenshots ?? this.blockScreenshots,
     byoGroqKey: byoGroqKey.present ? byoGroqKey.value : this.byoGroqKey,
     createdAt: createdAt ?? this.createdAt,
     updatedAt: updatedAt ?? this.updatedAt,
@@ -438,6 +817,12 @@ class Profile extends DataClass implements Insertable<Profile> {
       phone: data.phone.present ? data.phone.value : this.phone,
       language: data.language.present ? data.language.value : this.language,
       themeMode: data.themeMode.present ? data.themeMode.value : this.themeMode,
+      activeBookId: data.activeBookId.present
+          ? data.activeBookId.value
+          : this.activeBookId,
+      blockScreenshots: data.blockScreenshots.present
+          ? data.blockScreenshots.value
+          : this.blockScreenshots,
       byoGroqKey: data.byoGroqKey.present
           ? data.byoGroqKey.value
           : this.byoGroqKey,
@@ -457,6 +842,8 @@ class Profile extends DataClass implements Insertable<Profile> {
           ..write('phone: $phone, ')
           ..write('language: $language, ')
           ..write('themeMode: $themeMode, ')
+          ..write('activeBookId: $activeBookId, ')
+          ..write('blockScreenshots: $blockScreenshots, ')
           ..write('byoGroqKey: $byoGroqKey, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt')
@@ -474,6 +861,8 @@ class Profile extends DataClass implements Insertable<Profile> {
     phone,
     language,
     themeMode,
+    activeBookId,
+    blockScreenshots,
     byoGroqKey,
     createdAt,
     updatedAt,
@@ -490,6 +879,8 @@ class Profile extends DataClass implements Insertable<Profile> {
           other.phone == this.phone &&
           other.language == this.language &&
           other.themeMode == this.themeMode &&
+          other.activeBookId == this.activeBookId &&
+          other.blockScreenshots == this.blockScreenshots &&
           other.byoGroqKey == this.byoGroqKey &&
           other.createdAt == this.createdAt &&
           other.updatedAt == this.updatedAt);
@@ -504,6 +895,8 @@ class ProfileTableCompanion extends UpdateCompanion<Profile> {
   final Value<String?> phone;
   final Value<String> language;
   final Value<String> themeMode;
+  final Value<String> activeBookId;
+  final Value<bool> blockScreenshots;
   final Value<String?> byoGroqKey;
   final Value<DateTime> createdAt;
   final Value<DateTime> updatedAt;
@@ -517,6 +910,8 @@ class ProfileTableCompanion extends UpdateCompanion<Profile> {
     this.phone = const Value.absent(),
     this.language = const Value.absent(),
     this.themeMode = const Value.absent(),
+    this.activeBookId = const Value.absent(),
+    this.blockScreenshots = const Value.absent(),
     this.byoGroqKey = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -531,6 +926,8 @@ class ProfileTableCompanion extends UpdateCompanion<Profile> {
     this.phone = const Value.absent(),
     this.language = const Value.absent(),
     this.themeMode = const Value.absent(),
+    this.activeBookId = const Value.absent(),
+    this.blockScreenshots = const Value.absent(),
     this.byoGroqKey = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
@@ -545,6 +942,8 @@ class ProfileTableCompanion extends UpdateCompanion<Profile> {
     Expression<String>? phone,
     Expression<String>? language,
     Expression<String>? themeMode,
+    Expression<String>? activeBookId,
+    Expression<bool>? blockScreenshots,
     Expression<String>? byoGroqKey,
     Expression<DateTime>? createdAt,
     Expression<DateTime>? updatedAt,
@@ -559,6 +958,8 @@ class ProfileTableCompanion extends UpdateCompanion<Profile> {
       if (phone != null) 'phone': phone,
       if (language != null) 'language': language,
       if (themeMode != null) 'theme_mode': themeMode,
+      if (activeBookId != null) 'active_book_id': activeBookId,
+      if (blockScreenshots != null) 'block_screenshots': blockScreenshots,
       if (byoGroqKey != null) 'byo_groq_key': byoGroqKey,
       if (createdAt != null) 'created_at': createdAt,
       if (updatedAt != null) 'updated_at': updatedAt,
@@ -575,6 +976,8 @@ class ProfileTableCompanion extends UpdateCompanion<Profile> {
     Value<String?>? phone,
     Value<String>? language,
     Value<String>? themeMode,
+    Value<String>? activeBookId,
+    Value<bool>? blockScreenshots,
     Value<String?>? byoGroqKey,
     Value<DateTime>? createdAt,
     Value<DateTime>? updatedAt,
@@ -589,6 +992,8 @@ class ProfileTableCompanion extends UpdateCompanion<Profile> {
       phone: phone ?? this.phone,
       language: language ?? this.language,
       themeMode: themeMode ?? this.themeMode,
+      activeBookId: activeBookId ?? this.activeBookId,
+      blockScreenshots: blockScreenshots ?? this.blockScreenshots,
       byoGroqKey: byoGroqKey ?? this.byoGroqKey,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
@@ -623,6 +1028,12 @@ class ProfileTableCompanion extends UpdateCompanion<Profile> {
     if (themeMode.present) {
       map['theme_mode'] = Variable<String>(themeMode.value);
     }
+    if (activeBookId.present) {
+      map['active_book_id'] = Variable<String>(activeBookId.value);
+    }
+    if (blockScreenshots.present) {
+      map['block_screenshots'] = Variable<bool>(blockScreenshots.value);
+    }
     if (byoGroqKey.present) {
       map['byo_groq_key'] = Variable<String>(byoGroqKey.value);
     }
@@ -649,6 +1060,8 @@ class ProfileTableCompanion extends UpdateCompanion<Profile> {
           ..write('phone: $phone, ')
           ..write('language: $language, ')
           ..write('themeMode: $themeMode, ')
+          ..write('activeBookId: $activeBookId, ')
+          ..write('blockScreenshots: $blockScreenshots, ')
           ..write('byoGroqKey: $byoGroqKey, ')
           ..write('createdAt: $createdAt, ')
           ..write('updatedAt: $updatedAt, ')
@@ -672,6 +1085,16 @@ class $PeopleTableTable extends PeopleTable
     false,
     type: DriftSqlType.string,
     requiredDuringInsert: true,
+  );
+  static const VerificationMeta _bookIdMeta = const VerificationMeta('bookId');
+  @override
+  late final GeneratedColumn<String> bookId = GeneratedColumn<String>(
+    'book_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('default'),
   );
   static const VerificationMeta _nameMeta = const VerificationMeta('name');
   @override
@@ -778,6 +1201,7 @@ class $PeopleTableTable extends PeopleTable
   @override
   List<GeneratedColumn> get $columns => [
     id,
+    bookId,
     name,
     phone,
     promiseDate,
@@ -804,6 +1228,12 @@ class $PeopleTableTable extends PeopleTable
       context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
     } else if (isInserting) {
       context.missing(_idMeta);
+    }
+    if (data.containsKey('book_id')) {
+      context.handle(
+        _bookIdMeta,
+        bookId.isAcceptableOrUnknown(data['book_id']!, _bookIdMeta),
+      );
     }
     if (data.containsKey('name')) {
       context.handle(
@@ -886,6 +1316,10 @@ class $PeopleTableTable extends PeopleTable
         DriftSqlType.string,
         data['${effectivePrefix}id'],
       )!,
+      bookId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}book_id'],
+      )!,
       name: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}name'],
@@ -933,6 +1367,7 @@ class $PeopleTableTable extends PeopleTable
 
 class Person extends DataClass implements Insertable<Person> {
   final String id;
+  final String bookId;
   final String name;
   final String? phone;
   final DateTime? promiseDate;
@@ -944,6 +1379,7 @@ class Person extends DataClass implements Insertable<Person> {
   final DateTime updatedAt;
   const Person({
     required this.id,
+    required this.bookId,
     required this.name,
     this.phone,
     this.promiseDate,
@@ -958,6 +1394,7 @@ class Person extends DataClass implements Insertable<Person> {
   Map<String, Expression> toColumns(bool nullToAbsent) {
     final map = <String, Expression>{};
     map['id'] = Variable<String>(id);
+    map['book_id'] = Variable<String>(bookId);
     map['name'] = Variable<String>(name);
     if (!nullToAbsent || phone != null) {
       map['phone'] = Variable<String>(phone);
@@ -985,6 +1422,7 @@ class Person extends DataClass implements Insertable<Person> {
   PeopleTableCompanion toCompanion(bool nullToAbsent) {
     return PeopleTableCompanion(
       id: Value(id),
+      bookId: Value(bookId),
       name: Value(name),
       phone: phone == null && nullToAbsent
           ? const Value.absent()
@@ -1016,6 +1454,7 @@ class Person extends DataClass implements Insertable<Person> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return Person(
       id: serializer.fromJson<String>(json['id']),
+      bookId: serializer.fromJson<String>(json['bookId']),
       name: serializer.fromJson<String>(json['name']),
       phone: serializer.fromJson<String?>(json['phone']),
       promiseDate: serializer.fromJson<DateTime?>(json['promiseDate']),
@@ -1032,6 +1471,7 @@ class Person extends DataClass implements Insertable<Person> {
     serializer ??= driftRuntimeOptions.defaultSerializer;
     return <String, dynamic>{
       'id': serializer.toJson<String>(id),
+      'bookId': serializer.toJson<String>(bookId),
       'name': serializer.toJson<String>(name),
       'phone': serializer.toJson<String?>(phone),
       'promiseDate': serializer.toJson<DateTime?>(promiseDate),
@@ -1046,6 +1486,7 @@ class Person extends DataClass implements Insertable<Person> {
 
   Person copyWith({
     String? id,
+    String? bookId,
     String? name,
     Value<String?> phone = const Value.absent(),
     Value<DateTime?> promiseDate = const Value.absent(),
@@ -1057,6 +1498,7 @@ class Person extends DataClass implements Insertable<Person> {
     DateTime? updatedAt,
   }) => Person(
     id: id ?? this.id,
+    bookId: bookId ?? this.bookId,
     name: name ?? this.name,
     phone: phone.present ? phone.value : this.phone,
     promiseDate: promiseDate.present ? promiseDate.value : this.promiseDate,
@@ -1072,6 +1514,7 @@ class Person extends DataClass implements Insertable<Person> {
   Person copyWithCompanion(PeopleTableCompanion data) {
     return Person(
       id: data.id.present ? data.id.value : this.id,
+      bookId: data.bookId.present ? data.bookId.value : this.bookId,
       name: data.name.present ? data.name.value : this.name,
       phone: data.phone.present ? data.phone.value : this.phone,
       promiseDate: data.promiseDate.present
@@ -1096,6 +1539,7 @@ class Person extends DataClass implements Insertable<Person> {
   String toString() {
     return (StringBuffer('Person(')
           ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
           ..write('promiseDate: $promiseDate, ')
@@ -1112,6 +1556,7 @@ class Person extends DataClass implements Insertable<Person> {
   @override
   int get hashCode => Object.hash(
     id,
+    bookId,
     name,
     phone,
     promiseDate,
@@ -1127,6 +1572,7 @@ class Person extends DataClass implements Insertable<Person> {
       identical(this, other) ||
       (other is Person &&
           other.id == this.id &&
+          other.bookId == this.bookId &&
           other.name == this.name &&
           other.phone == this.phone &&
           other.promiseDate == this.promiseDate &&
@@ -1140,6 +1586,7 @@ class Person extends DataClass implements Insertable<Person> {
 
 class PeopleTableCompanion extends UpdateCompanion<Person> {
   final Value<String> id;
+  final Value<String> bookId;
   final Value<String> name;
   final Value<String?> phone;
   final Value<DateTime?> promiseDate;
@@ -1152,6 +1599,7 @@ class PeopleTableCompanion extends UpdateCompanion<Person> {
   final Value<int> rowid;
   const PeopleTableCompanion({
     this.id = const Value.absent(),
+    this.bookId = const Value.absent(),
     this.name = const Value.absent(),
     this.phone = const Value.absent(),
     this.promiseDate = const Value.absent(),
@@ -1165,6 +1613,7 @@ class PeopleTableCompanion extends UpdateCompanion<Person> {
   });
   PeopleTableCompanion.insert({
     required String id,
+    this.bookId = const Value.absent(),
     required String name,
     this.phone = const Value.absent(),
     this.promiseDate = const Value.absent(),
@@ -1179,6 +1628,7 @@ class PeopleTableCompanion extends UpdateCompanion<Person> {
        name = Value(name);
   static Insertable<Person> custom({
     Expression<String>? id,
+    Expression<String>? bookId,
     Expression<String>? name,
     Expression<String>? phone,
     Expression<DateTime>? promiseDate,
@@ -1192,6 +1642,7 @@ class PeopleTableCompanion extends UpdateCompanion<Person> {
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
+      if (bookId != null) 'book_id': bookId,
       if (name != null) 'name': name,
       if (phone != null) 'phone': phone,
       if (promiseDate != null) 'promise_date': promiseDate,
@@ -1207,6 +1658,7 @@ class PeopleTableCompanion extends UpdateCompanion<Person> {
 
   PeopleTableCompanion copyWith({
     Value<String>? id,
+    Value<String>? bookId,
     Value<String>? name,
     Value<String?>? phone,
     Value<DateTime?>? promiseDate,
@@ -1220,6 +1672,7 @@ class PeopleTableCompanion extends UpdateCompanion<Person> {
   }) {
     return PeopleTableCompanion(
       id: id ?? this.id,
+      bookId: bookId ?? this.bookId,
       name: name ?? this.name,
       phone: phone ?? this.phone,
       promiseDate: promiseDate ?? this.promiseDate,
@@ -1238,6 +1691,9 @@ class PeopleTableCompanion extends UpdateCompanion<Person> {
     final map = <String, Expression>{};
     if (id.present) {
       map['id'] = Variable<String>(id.value);
+    }
+    if (bookId.present) {
+      map['book_id'] = Variable<String>(bookId.value);
     }
     if (name.present) {
       map['name'] = Variable<String>(name.value);
@@ -1276,6 +1732,7 @@ class PeopleTableCompanion extends UpdateCompanion<Person> {
   String toString() {
     return (StringBuffer('PeopleTableCompanion(')
           ..write('id: $id, ')
+          ..write('bookId: $bookId, ')
           ..write('name: $name, ')
           ..write('phone: $phone, ')
           ..write('promiseDate: $promiseDate, ')
@@ -1342,6 +1799,18 @@ class $EntriesTableTable extends EntriesTable
     requiredDuringInsert: true,
     $customConstraints:
         'CHECK (amount_paise > 0 AND amount_paise <= 999999999)',
+  );
+  static const VerificationMeta _paymentModeMeta = const VerificationMeta(
+    'paymentMode',
+  );
+  @override
+  late final GeneratedColumn<String> paymentMode = GeneratedColumn<String>(
+    'payment_mode',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    $customConstraints: 'CHECK (payment_mode IS NULL OR payment_mode IN (\'CASH\', \'UPI\', \'BANK\'))',
   );
   static const VerificationMeta _noteMeta = const VerificationMeta('note');
   @override
@@ -1414,6 +1883,7 @@ class $EntriesTableTable extends EntriesTable
     personId,
     type,
     amountPaise,
+    paymentMode,
     note,
     dueDate,
     editedAt,
@@ -1464,6 +1934,15 @@ class $EntriesTableTable extends EntriesTable
       );
     } else if (isInserting) {
       context.missing(_amountPaiseMeta);
+    }
+    if (data.containsKey('payment_mode')) {
+      context.handle(
+        _paymentModeMeta,
+        paymentMode.isAcceptableOrUnknown(
+          data['payment_mode']!,
+          _paymentModeMeta,
+        ),
+      );
     }
     if (data.containsKey('note')) {
       context.handle(
@@ -1529,6 +2008,10 @@ class $EntriesTableTable extends EntriesTable
         DriftSqlType.int,
         data['${effectivePrefix}amount_paise'],
       )!,
+      paymentMode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_mode'],
+      ),
       note: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}note'],
@@ -1567,6 +2050,7 @@ class Entry extends DataClass implements Insertable<Entry> {
   final String personId;
   final String type;
   final int amountPaise;
+  final String? paymentMode;
   final String? note;
   final DateTime? dueDate;
   final DateTime? editedAt;
@@ -1578,6 +2062,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     required this.personId,
     required this.type,
     required this.amountPaise,
+    this.paymentMode,
     this.note,
     this.dueDate,
     this.editedAt,
@@ -1592,6 +2077,9 @@ class Entry extends DataClass implements Insertable<Entry> {
     map['person_id'] = Variable<String>(personId);
     map['type'] = Variable<String>(type);
     map['amount_paise'] = Variable<int>(amountPaise);
+    if (!nullToAbsent || paymentMode != null) {
+      map['payment_mode'] = Variable<String>(paymentMode);
+    }
     if (!nullToAbsent || note != null) {
       map['note'] = Variable<String>(note);
     }
@@ -1617,6 +2105,9 @@ class Entry extends DataClass implements Insertable<Entry> {
       personId: Value(personId),
       type: Value(type),
       amountPaise: Value(amountPaise),
+      paymentMode: paymentMode == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentMode),
       note: note == null && nullToAbsent ? const Value.absent() : Value(note),
       dueDate: dueDate == null && nullToAbsent
           ? const Value.absent()
@@ -1644,6 +2135,7 @@ class Entry extends DataClass implements Insertable<Entry> {
       personId: serializer.fromJson<String>(json['personId']),
       type: serializer.fromJson<String>(json['type']),
       amountPaise: serializer.fromJson<int>(json['amountPaise']),
+      paymentMode: serializer.fromJson<String?>(json['paymentMode']),
       note: serializer.fromJson<String?>(json['note']),
       dueDate: serializer.fromJson<DateTime?>(json['dueDate']),
       editedAt: serializer.fromJson<DateTime?>(json['editedAt']),
@@ -1660,6 +2152,7 @@ class Entry extends DataClass implements Insertable<Entry> {
       'personId': serializer.toJson<String>(personId),
       'type': serializer.toJson<String>(type),
       'amountPaise': serializer.toJson<int>(amountPaise),
+      'paymentMode': serializer.toJson<String?>(paymentMode),
       'note': serializer.toJson<String?>(note),
       'dueDate': serializer.toJson<DateTime?>(dueDate),
       'editedAt': serializer.toJson<DateTime?>(editedAt),
@@ -1674,6 +2167,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     String? personId,
     String? type,
     int? amountPaise,
+    Value<String?> paymentMode = const Value.absent(),
     Value<String?> note = const Value.absent(),
     Value<DateTime?> dueDate = const Value.absent(),
     Value<DateTime?> editedAt = const Value.absent(),
@@ -1685,6 +2179,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     personId: personId ?? this.personId,
     type: type ?? this.type,
     amountPaise: amountPaise ?? this.amountPaise,
+    paymentMode: paymentMode.present ? paymentMode.value : this.paymentMode,
     note: note.present ? note.value : this.note,
     dueDate: dueDate.present ? dueDate.value : this.dueDate,
     editedAt: editedAt.present ? editedAt.value : this.editedAt,
@@ -1700,6 +2195,9 @@ class Entry extends DataClass implements Insertable<Entry> {
       amountPaise: data.amountPaise.present
           ? data.amountPaise.value
           : this.amountPaise,
+      paymentMode: data.paymentMode.present
+          ? data.paymentMode.value
+          : this.paymentMode,
       note: data.note.present ? data.note.value : this.note,
       dueDate: data.dueDate.present ? data.dueDate.value : this.dueDate,
       editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
@@ -1718,6 +2216,7 @@ class Entry extends DataClass implements Insertable<Entry> {
           ..write('personId: $personId, ')
           ..write('type: $type, ')
           ..write('amountPaise: $amountPaise, ')
+          ..write('paymentMode: $paymentMode, ')
           ..write('note: $note, ')
           ..write('dueDate: $dueDate, ')
           ..write('editedAt: $editedAt, ')
@@ -1734,6 +2233,7 @@ class Entry extends DataClass implements Insertable<Entry> {
     personId,
     type,
     amountPaise,
+    paymentMode,
     note,
     dueDate,
     editedAt,
@@ -1749,6 +2249,7 @@ class Entry extends DataClass implements Insertable<Entry> {
           other.personId == this.personId &&
           other.type == this.type &&
           other.amountPaise == this.amountPaise &&
+          other.paymentMode == this.paymentMode &&
           other.note == this.note &&
           other.dueDate == this.dueDate &&
           other.editedAt == this.editedAt &&
@@ -1762,6 +2263,7 @@ class EntriesTableCompanion extends UpdateCompanion<Entry> {
   final Value<String> personId;
   final Value<String> type;
   final Value<int> amountPaise;
+  final Value<String?> paymentMode;
   final Value<String?> note;
   final Value<DateTime?> dueDate;
   final Value<DateTime?> editedAt;
@@ -1774,6 +2276,7 @@ class EntriesTableCompanion extends UpdateCompanion<Entry> {
     this.personId = const Value.absent(),
     this.type = const Value.absent(),
     this.amountPaise = const Value.absent(),
+    this.paymentMode = const Value.absent(),
     this.note = const Value.absent(),
     this.dueDate = const Value.absent(),
     this.editedAt = const Value.absent(),
@@ -1787,6 +2290,7 @@ class EntriesTableCompanion extends UpdateCompanion<Entry> {
     required String personId,
     required String type,
     required int amountPaise,
+    this.paymentMode = const Value.absent(),
     this.note = const Value.absent(),
     this.dueDate = const Value.absent(),
     this.editedAt = const Value.absent(),
@@ -1803,6 +2307,7 @@ class EntriesTableCompanion extends UpdateCompanion<Entry> {
     Expression<String>? personId,
     Expression<String>? type,
     Expression<int>? amountPaise,
+    Expression<String>? paymentMode,
     Expression<String>? note,
     Expression<DateTime>? dueDate,
     Expression<DateTime>? editedAt,
@@ -1816,6 +2321,7 @@ class EntriesTableCompanion extends UpdateCompanion<Entry> {
       if (personId != null) 'person_id': personId,
       if (type != null) 'type': type,
       if (amountPaise != null) 'amount_paise': amountPaise,
+      if (paymentMode != null) 'payment_mode': paymentMode,
       if (note != null) 'note': note,
       if (dueDate != null) 'due_date': dueDate,
       if (editedAt != null) 'edited_at': editedAt,
@@ -1831,6 +2337,7 @@ class EntriesTableCompanion extends UpdateCompanion<Entry> {
     Value<String>? personId,
     Value<String>? type,
     Value<int>? amountPaise,
+    Value<String?>? paymentMode,
     Value<String?>? note,
     Value<DateTime?>? dueDate,
     Value<DateTime?>? editedAt,
@@ -1844,6 +2351,7 @@ class EntriesTableCompanion extends UpdateCompanion<Entry> {
       personId: personId ?? this.personId,
       type: type ?? this.type,
       amountPaise: amountPaise ?? this.amountPaise,
+      paymentMode: paymentMode ?? this.paymentMode,
       note: note ?? this.note,
       dueDate: dueDate ?? this.dueDate,
       editedAt: editedAt ?? this.editedAt,
@@ -1868,6 +2376,9 @@ class EntriesTableCompanion extends UpdateCompanion<Entry> {
     }
     if (amountPaise.present) {
       map['amount_paise'] = Variable<int>(amountPaise.value);
+    }
+    if (paymentMode.present) {
+      map['payment_mode'] = Variable<String>(paymentMode.value);
     }
     if (note.present) {
       map['note'] = Variable<String>(note.value);
@@ -1900,6 +2411,7 @@ class EntriesTableCompanion extends UpdateCompanion<Entry> {
           ..write('personId: $personId, ')
           ..write('type: $type, ')
           ..write('amountPaise: $amountPaise, ')
+          ..write('paymentMode: $paymentMode, ')
           ..write('note: $note, ')
           ..write('dueDate: $dueDate, ')
           ..write('editedAt: $editedAt, ')
@@ -2384,10 +2896,12 @@ class PromisesTableCompanion extends UpdateCompanion<Promise> {
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
+  late final $BooksTableTable booksTable = $BooksTableTable(this);
   late final $ProfileTableTable profileTable = $ProfileTableTable(this);
   late final $PeopleTableTable peopleTable = $PeopleTableTable(this);
   late final $EntriesTableTable entriesTable = $EntriesTableTable(this);
   late final $PromisesTableTable promisesTable = $PromisesTableTable(this);
+  late final BooksDao booksDao = BooksDao(this as AppDatabase);
   late final ProfileDao profileDao = ProfileDao(this as AppDatabase);
   late final PeopleDao peopleDao = PeopleDao(this as AppDatabase);
   late final EntriesDao entriesDao = EntriesDao(this as AppDatabase);
@@ -2397,6 +2911,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
   @override
   List<DatabaseSchemaEntity> get allSchemaEntities => [
+    booksTable,
     profileTable,
     peopleTable,
     entriesTable,
@@ -2421,6 +2936,188 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ]);
 }
 
+typedef $$BooksTableTableCreateCompanionBuilder = BooksTableCompanion Function({
+  required String id,
+  required String name,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+typedef $$BooksTableTableUpdateCompanionBuilder = BooksTableCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<DateTime> createdAt,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$BooksTableTableFilterComposer
+    extends Composer<_$AppDatabase, $BooksTableTable> {
+  $$BooksTableTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$BooksTableTableOrderingComposer
+    extends Composer<_$AppDatabase, $BooksTableTable> {
+  $$BooksTableTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$BooksTableTableAnnotationComposer
+    extends Composer<_$AppDatabase, $BooksTableTable> {
+  $$BooksTableTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$BooksTableTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $BooksTableTable,
+          Book,
+          $$BooksTableTableFilterComposer,
+          $$BooksTableTableOrderingComposer,
+          $$BooksTableTableAnnotationComposer,
+          $$BooksTableTableCreateCompanionBuilder,
+          $$BooksTableTableUpdateCompanionBuilder,
+          (Book, BaseReferences<_$AppDatabase, $BooksTableTable, Book>),
+          Book,
+          PrefetchHooks Function()
+        > {
+  $$BooksTableTableTableManager(_$AppDatabase db, $BooksTableTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$BooksTableTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$BooksTableTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$BooksTableTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BooksTableCompanion(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String name,
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => BooksTableCompanion.insert(
+                id: id,
+                name: name,
+                createdAt: createdAt,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$BooksTableTable, Book>(table),
+                  BaseReferences<_$AppDatabase, $BooksTableTable, Book>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$BooksTableTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $BooksTableTable,
+      Book,
+      $$BooksTableTableFilterComposer,
+      $$BooksTableTableOrderingComposer,
+      $$BooksTableTableAnnotationComposer,
+      $$BooksTableTableCreateCompanionBuilder,
+      $$BooksTableTableUpdateCompanionBuilder,
+      (Book, BaseReferences<_$AppDatabase, $BooksTableTable, Book>),
+      Book,
+      PrefetchHooks Function()
+    >;
 typedef $$ProfileTableTableCreateCompanionBuilder =
     ProfileTableCompanion Function({
       required String id,
@@ -2431,6 +3128,8 @@ typedef $$ProfileTableTableCreateCompanionBuilder =
       Value<String?> phone,
       Value<String> language,
       Value<String> themeMode,
+      Value<String> activeBookId,
+      Value<bool> blockScreenshots,
       Value<String?> byoGroqKey,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -2446,6 +3145,8 @@ typedef $$ProfileTableTableUpdateCompanionBuilder =
       Value<String?> phone,
       Value<String> language,
       Value<String> themeMode,
+      Value<String> activeBookId,
+      Value<bool> blockScreenshots,
       Value<String?> byoGroqKey,
       Value<DateTime> createdAt,
       Value<DateTime> updatedAt,
@@ -2498,6 +3199,16 @@ class $$ProfileTableTableFilterComposer
 
   ColumnFilters<String> get themeMode => $composableBuilder(
     column: $table.themeMode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get activeBookId => $composableBuilder(
+    column: $table.activeBookId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get blockScreenshots => $composableBuilder(
+    column: $table.blockScreenshots,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2566,6 +3277,16 @@ class $$ProfileTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get activeBookId => $composableBuilder(
+    column: $table.activeBookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get blockScreenshots => $composableBuilder(
+    column: $table.blockScreenshots,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get byoGroqKey => $composableBuilder(
     column: $table.byoGroqKey,
     builder: (column) => ColumnOrderings(column),
@@ -2615,6 +3336,16 @@ class $$ProfileTableTableAnnotationComposer
   GeneratedColumn<String> get themeMode =>
       $composableBuilder(column: $table.themeMode, builder: (column) => column);
 
+  GeneratedColumn<String> get activeBookId => $composableBuilder(
+    column: $table.activeBookId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get blockScreenshots => $composableBuilder(
+    column: $table.blockScreenshots,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get byoGroqKey => $composableBuilder(
     column: $table.byoGroqKey,
     builder: (column) => column,
@@ -2663,6 +3394,8 @@ class $$ProfileTableTableTableManager
                 Value<String?> phone = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<String> themeMode = const Value.absent(),
+                Value<String> activeBookId = const Value.absent(),
+                Value<bool> blockScreenshots = const Value.absent(),
                 Value<String?> byoGroqKey = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2676,6 +3409,8 @@ class $$ProfileTableTableTableManager
                 phone: phone,
                 language: language,
                 themeMode: themeMode,
+                activeBookId: activeBookId,
+                blockScreenshots: blockScreenshots,
                 byoGroqKey: byoGroqKey,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2691,6 +3426,8 @@ class $$ProfileTableTableTableManager
                 Value<String?> phone = const Value.absent(),
                 Value<String> language = const Value.absent(),
                 Value<String> themeMode = const Value.absent(),
+                Value<String> activeBookId = const Value.absent(),
+                Value<bool> blockScreenshots = const Value.absent(),
                 Value<String?> byoGroqKey = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<DateTime> updatedAt = const Value.absent(),
@@ -2704,6 +3441,8 @@ class $$ProfileTableTableTableManager
                 phone: phone,
                 language: language,
                 themeMode: themeMode,
+                activeBookId: activeBookId,
+                blockScreenshots: blockScreenshots,
                 byoGroqKey: byoGroqKey,
                 createdAt: createdAt,
                 updatedAt: updatedAt,
@@ -2743,6 +3482,7 @@ typedef $$ProfileTableTableProcessedTableManager =
 typedef $$PeopleTableTableCreateCompanionBuilder =
     PeopleTableCompanion Function({
       required String id,
+      Value<String> bookId,
       required String name,
       Value<String?> phone,
       Value<DateTime?> promiseDate,
@@ -2757,6 +3497,7 @@ typedef $$PeopleTableTableCreateCompanionBuilder =
 typedef $$PeopleTableTableUpdateCompanionBuilder =
     PeopleTableCompanion Function({
       Value<String> id,
+      Value<String> bookId,
       Value<String> name,
       Value<String?> phone,
       Value<DateTime?> promiseDate,
@@ -2821,6 +3562,11 @@ class $$PeopleTableTableFilterComposer
   });
   ColumnFilters<String> get id => $composableBuilder(
     column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get bookId => $composableBuilder(
+    column: $table.bookId,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -2934,6 +3680,11 @@ class $$PeopleTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get bookId => $composableBuilder(
+    column: $table.bookId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get name => $composableBuilder(
     column: $table.name,
     builder: (column) => ColumnOrderings(column),
@@ -2991,6 +3742,9 @@ class $$PeopleTableTableAnnotationComposer
   });
   GeneratedColumn<String> get id =>
       $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get bookId =>
+      $composableBuilder(column: $table.bookId, builder: (column) => column);
 
   GeneratedColumn<String> get name =>
       $composableBuilder(column: $table.name, builder: (column) => column);
@@ -3110,6 +3864,7 @@ class $$PeopleTableTableTableManager
           updateCompanionCallback:
               ({
                 Value<String> id = const Value.absent(),
+                Value<String> bookId = const Value.absent(),
                 Value<String> name = const Value.absent(),
                 Value<String?> phone = const Value.absent(),
                 Value<DateTime?> promiseDate = const Value.absent(),
@@ -3122,6 +3877,7 @@ class $$PeopleTableTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => PeopleTableCompanion(
                 id: id,
+                bookId: bookId,
                 name: name,
                 phone: phone,
                 promiseDate: promiseDate,
@@ -3136,6 +3892,7 @@ class $$PeopleTableTableTableManager
           createCompanionCallback:
               ({
                 required String id,
+                Value<String> bookId = const Value.absent(),
                 required String name,
                 Value<String?> phone = const Value.absent(),
                 Value<DateTime?> promiseDate = const Value.absent(),
@@ -3148,6 +3905,7 @@ class $$PeopleTableTableTableManager
                 Value<int> rowid = const Value.absent(),
               }) => PeopleTableCompanion.insert(
                 id: id,
+                bookId: bookId,
                 name: name,
                 phone: phone,
                 promiseDate: promiseDate,
@@ -3246,6 +4004,7 @@ typedef $$EntriesTableTableCreateCompanionBuilder =
       required String personId,
       required String type,
       required int amountPaise,
+      Value<String?> paymentMode,
       Value<String?> note,
       Value<DateTime?> dueDate,
       Value<DateTime?> editedAt,
@@ -3260,6 +4019,7 @@ typedef $$EntriesTableTableUpdateCompanionBuilder =
       Value<String> personId,
       Value<String> type,
       Value<int> amountPaise,
+      Value<String?> paymentMode,
       Value<String?> note,
       Value<DateTime?> dueDate,
       Value<DateTime?> editedAt,
@@ -3312,6 +4072,11 @@ class $$EntriesTableTableFilterComposer
 
   ColumnFilters<int> get amountPaise => $composableBuilder(
     column: $table.amountPaise,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentMode => $composableBuilder(
+    column: $table.paymentMode,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -3393,6 +4158,11 @@ class $$EntriesTableTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get paymentMode => $composableBuilder(
+    column: $table.paymentMode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get note => $composableBuilder(
     column: $table.note,
     builder: (column) => ColumnOrderings(column),
@@ -3464,6 +4234,11 @@ class $$EntriesTableTableAnnotationComposer
 
   GeneratedColumn<int> get amountPaise => $composableBuilder(
     column: $table.amountPaise,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get paymentMode => $composableBuilder(
+    column: $table.paymentMode,
     builder: (column) => column,
   );
 
@@ -3543,6 +4318,7 @@ class $$EntriesTableTableTableManager
                 Value<String> personId = const Value.absent(),
                 Value<String> type = const Value.absent(),
                 Value<int> amountPaise = const Value.absent(),
+                Value<String?> paymentMode = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<DateTime?> editedAt = const Value.absent(),
@@ -3555,6 +4331,7 @@ class $$EntriesTableTableTableManager
                 personId: personId,
                 type: type,
                 amountPaise: amountPaise,
+                paymentMode: paymentMode,
                 note: note,
                 dueDate: dueDate,
                 editedAt: editedAt,
@@ -3569,6 +4346,7 @@ class $$EntriesTableTableTableManager
                 required String personId,
                 required String type,
                 required int amountPaise,
+                Value<String?> paymentMode = const Value.absent(),
                 Value<String?> note = const Value.absent(),
                 Value<DateTime?> dueDate = const Value.absent(),
                 Value<DateTime?> editedAt = const Value.absent(),
@@ -3581,6 +4359,7 @@ class $$EntriesTableTableTableManager
                 personId: personId,
                 type: type,
                 amountPaise: amountPaise,
+                paymentMode: paymentMode,
                 note: note,
                 dueDate: dueDate,
                 editedAt: editedAt,
@@ -4019,6 +4798,8 @@ typedef $$PromisesTableTableProcessedTableManager =
 class $AppDatabaseManager {
   final _$AppDatabase _db;
   $AppDatabaseManager(this._db);
+  $$BooksTableTableTableManager get booksTable =>
+      $$BooksTableTableTableManager(_db, _db.booksTable);
   $$ProfileTableTableTableManager get profileTable =>
       $$ProfileTableTableTableManager(_db, _db.profileTable);
   $$PeopleTableTableTableManager get peopleTable =>

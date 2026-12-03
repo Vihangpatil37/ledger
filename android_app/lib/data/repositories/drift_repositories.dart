@@ -54,6 +54,7 @@ class DriftPersonRepository implements PersonRepository {
   static PersonModel _toModel(Person p) {
     return PersonModel(
       id: p.id,
+      bookId: p.bookId,
       name: p.name,
       phone: p.phone,
       promiseDate: p.promiseDate != null ? Dates.formatDate(p.promiseDate!) : null,
@@ -69,6 +70,7 @@ class DriftPersonRepository implements PersonRepository {
   static PeopleTableCompanion _toCompanion(PersonModel p) {
     return PeopleTableCompanion(
       id: Value(p.id),
+      bookId: Value(p.bookId),
       name: Value(p.name),
       phone: Value(p.phone),
       promiseDate: Value(p.promiseDate != null ? Dates.tryParseDate(p.promiseDate!) : null),
@@ -144,6 +146,7 @@ class DriftEntryRepository implements EntryRepository {
       personId: e.personId,
       type: e.type == 'GAVE' ? EntryType.gave : EntryType.received,
       amountPaise: e.amountPaise,
+      paymentMode: PaymentMode.tryFromString(e.paymentMode),
       note: e.note,
       dueDate: e.dueDate != null ? Dates.formatDate(e.dueDate!) : null,
       editedAt: e.editedAt,
@@ -159,6 +162,7 @@ class DriftEntryRepository implements EntryRepository {
       personId: Value(e.personId),
       type: Value(e.type == EntryType.gave ? 'GAVE' : 'RECEIVED'),
       amountPaise: Value(e.amountPaise),
+      paymentMode: Value(e.paymentMode?.value),
       note: Value(e.note),
       dueDate: Value(e.dueDate != null ? Dates.tryParseDate(e.dueDate!) : null),
       editedAt: Value(e.editedAt),

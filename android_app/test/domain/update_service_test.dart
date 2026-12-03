@@ -25,18 +25,18 @@ void main() {
           requestOptions: RequestOptions(path: UpdateService.latestReleaseApiUrl),
           statusCode: 200,
           data: {
-            'tag_name': 'v1.2.0',
-            'html_url': 'https://github.com/Vihangpatil37/ledger-app/releases/tag/v1.2.0',
+            'tag_name': 'v2.0.0',
+            'html_url': 'https://github.com/Vihangpatil37/ledger-app/releases/tag/v2.0.0',
             'assets': [
               {
-                'name': 'Ledger-v1.2.0-armeabi-v7a.apk',
+                'name': 'Ledger-v2.0.0-armeabi-v7a.apk',
                 'browser_download_url':
-                    'https://github.com/Vihangpatil37/ledger-app/releases/download/v1.2.0/Ledger-v1.2.0-armeabi-v7a.apk',
+                    'https://github.com/Vihangpatil37/ledger-app/releases/download/v2.0.0/Ledger-v2.0.0-armeabi-v7a.apk',
               },
               {
-                'name': 'Ledger-v1.2.0-arm64-v8a.apk',
+                'name': 'Ledger-v2.0.0-arm64-v8a.apk',
                 'browser_download_url':
-                    'https://github.com/Vihangpatil37/ledger-app/releases/download/v1.2.0/Ledger-v1.2.0-arm64-v8a.apk',
+                    'https://github.com/Vihangpatil37/ledger-app/releases/download/v2.0.0/Ledger-v2.0.0-arm64-v8a.apk',
               },
             ],
           },
@@ -48,10 +48,10 @@ void main() {
       expect(res.isSuccess, isTrue);
       final info = res.dataOrNull!;
       expect(info.hasUpdate, isTrue);
-      expect(info.latestVersion, '1.2.0');
+      expect(info.latestVersion, '2.0.0');
       expect(
         info.apkDownloadUrl,
-        'https://github.com/Vihangpatil37/ledger-app/releases/download/v1.2.0/Ledger-v1.2.0-arm64-v8a.apk',
+        'https://github.com/Vihangpatil37/ledger-app/releases/download/v2.0.0/Ledger-v2.0.0-arm64-v8a.apk',
       );
     });
 

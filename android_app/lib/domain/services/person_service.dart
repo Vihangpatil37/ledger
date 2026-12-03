@@ -23,6 +23,7 @@ class PersonService {
   Future<Result<PersonModel, DomainError>> createPerson({
     required String name,
     String? phone,
+    String bookId = 'default',
   }) async {
     final validation = PersonValidator.validate(name: name, phone: phone);
     if (validation.isFailure) {
@@ -43,6 +44,7 @@ class PersonService {
     final now = DateTime.now();
     final person = PersonModel(
       id: Ids.newId(),
+      bookId: bookId,
       name: data.name,
       phone: data.phone,
       createdAt: now,

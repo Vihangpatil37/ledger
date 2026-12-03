@@ -31,6 +31,7 @@ class PersonDetailScreen extends ConsumerStatefulWidget {
 
 class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   String _dateFilter = 'ALL'; // ALL, THIS_MONTH, LAST_30_DAYS
+  PaymentMode? _paymentModeFilter; // null = ALL
 
   Future<void> _launchWhatsApp(PersonItem person, List<EntryItem> entries) async {
     final l10n = AppLocalizations.of(context)!;
@@ -124,10 +125,12 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
   }
 
   List<EntryItem> _filterEntries(List<EntryItem> entries) {
-    if (_dateFilter == 'ALL') return entries;
-
     final today = Dates.nowIst();
     return entries.where((e) {
+      if (_paymentModeFilter != null && e.paymentMode != _paymentModeFilter) {
+        return false;
+      }
+      if (_dateFilter == 'ALL') return true;
       final date = Dates.tryParseDate(e.createdAt);
       if (date == null) return true;
 
@@ -510,6 +513,54 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: 6),
+            // Payment Mode Filter Chips
+            SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  FilterChip(
+                    key: const Key('filter_mode_ALL'),
+                    label: Text(l10n.person_rangeAll),
+                    selected: _paymentModeFilter == null,
+                    selectedColor: colors.focusLight,
+                    onSelected: (_) => setState(() => _paymentModeFilter = null),
+                  ),
+                  const SizedBox(width: 6),
+                  for (final mode in PaymentMode.values) ...[
+                    FilterChip(
+                      key: Key('filter_mode_${mode.value}'),
+                      label: Text(mode.label),
+                      selected: _paymentModeFilter == mode,
+                      selectedColor: colors.focusLight,
+                      onSelected: (_) => setState(() => _paymentModeFilter = mode),
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+            ),
+            if (_paymentModeFilter != null || _dateFilter != 'ALL') ...[
+              const SizedBox(height: 6),
+              Builder(builder: (context) {
+                final fGave = displayedEntries
+                    .where((e) => e.type == EntryType.gave)
+                    .fold<int>(0, (s, e) => s + e.amountPaise);
+                final fRecv = displayedEntries
+                    .where((e) => e.type == EntryType.received)
+                    .fold<int>(0, (s, e) => s + e.amountPaise);
+                return Text(
+                  'Filtered: ${l10n.entry_gave} ${Money.formatInr(fGave)} • ${l10n.entry_received} ${Money.formatInr(fRecv)}',
+                  key: const Key('person_filtered_totals'),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    fontFeatures: KhataTheme.tabularFigures,
+                    color: colors.ink.withAlpha(180),
+                  ),
+                );
+              }),
+            ],
             const SizedBox(height: 8),
 
             // Entries List
@@ -572,6 +623,24 @@ class _PersonDetailScreenState extends ConsumerState<PersonDetailScreen> {
                                         color: isGave ? colors.debit : colors.credit,
                                       ),
                                     ),
+                                    if (entry.paymentMode != null) ...[
+                                      const SizedBox(width: 6),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+                                        decoration: BoxDecoration(
+                                          color: colors.focusLight,
+                                          borderRadius: BorderRadius.circular(6),
+                                        ),
+                                        child: Text(
+                                          entry.paymentMode!.label,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.bold,
+                                            color: colors.focus,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
                                     if (entry.editedAt != null) ...[
                                       const SizedBox(width: 4),
                                       Text(

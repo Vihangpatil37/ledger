@@ -1,3 +1,4 @@
+import 'dart:async' show unawaited;
 import 'dart:io' show Platform;
 import 'dart:ui' show PlatformDispatcher;
 import 'package:flutter/material.dart';
@@ -10,6 +11,7 @@ import '../core/dates.dart';
 import '../core/ids.dart';
 import '../core/money.dart';
 import '../core/phone.dart';
+import '../core/security_service.dart';
 import '../data/app_database.dart';
 import '../data/repositories/drift_repositories.dart';
 import '../domain/models/models.dart' hide EntryType, FollowUpUrgency, ReliabilityTier, ReliabilityScore;
@@ -118,6 +120,7 @@ ThemeMode _parseThemeMode(String? mode) {
 final searchQueryProvider = StateProvider<String>((ref) => '');
 final homeFilterProvider = StateProvider<String>((ref) => 'ALL'); // ALL, DEBTORS, CREDITORS, SETTLED, OVERDUE
 final personDateRangeProvider = StateProvider<String>((ref) => 'ALL'); // ALL, THIS_MONTH, LAST_30_DAYS
+final personPaymentModeProvider = StateProvider<PaymentMode?>((ref) => null); // null = ALL, cash, upi, bank
 
 // --- Profile Provider ---
 class ProfileNotifier extends StateNotifier<ProfileData> {
@@ -147,6 +150,7 @@ class ProfileNotifier extends StateNotifier<ProfileData> {
 
       ref.read(themeModeProvider.notifier).state = theme;
       ref.read(localeProvider.notifier).state = locale;
+      unawaited(SecurityService.setSecureScreen(row.blockScreenshots));
 
       state = ProfileData(
         shopName: row.shopName ?? 'Personal Khata',
@@ -155,6 +159,8 @@ class ProfileNotifier extends StateNotifier<ProfileData> {
         byoGroqKey: groqKey,
         language: row.language,
         themeMode: row.themeMode,
+        activeBookId: row.activeBookId,
+        blockScreenshots: row.blockScreenshots,
         proxyBaseUrl: proxyUrl,
       );
     } catch (e) {
@@ -169,6 +175,8 @@ class ProfileNotifier extends StateNotifier<ProfileData> {
     String? byoGroqKey,
     String? language,
     String? themeMode,
+    String? activeBookId,
+    bool? blockScreenshots,
     String? proxyBaseUrl,
     bool clearUpiId = false,
     bool clearUpiName = false,
@@ -194,6 +202,9 @@ class ProfileNotifier extends StateNotifier<ProfileData> {
     if (themeMode != null) {
       ref.read(themeModeProvider.notifier).state = _parseThemeMode(themeMode);
     }
+    if (blockScreenshots != null) {
+      unawaited(SecurityService.setSecureScreen(blockScreenshots));
+    }
 
     state = state.copyWith(
       shopName: shopName,
@@ -202,6 +213,8 @@ class ProfileNotifier extends StateNotifier<ProfileData> {
       byoGroqKey: byoGroqKey,
       language: language,
       themeMode: themeMode,
+      activeBookId: activeBookId,
+      blockScreenshots: blockScreenshots,
       proxyBaseUrl: proxyBaseUrl,
       clearUpiId: clearUpiId,
       clearUpiName: clearUpiName,
@@ -214,6 +227,8 @@ class ProfileNotifier extends StateNotifier<ProfileData> {
         shopName: shopName,
         language: language,
         themeMode: themeMode,
+        activeBookId: activeBookId,
+        blockScreenshots: blockScreenshots,
       );
       if (upiId != null || upiName != null || clearUpiId || clearUpiName) {
         await _db.profileDao.updateUpi(
@@ -229,6 +244,86 @@ class ProfileNotifier extends StateNotifier<ProfileData> {
 
 final profileProvider = StateNotifierProvider<ProfileNotifier, ProfileData>((ref) {
   return ProfileNotifier(ref);
+});
+
+// --- Books Notifier ---
+class BooksNotifier extends StateNotifier<List<BookItem>> {
+  final Ref ref;
+
+  BooksNotifier(this.ref) : super(const [BookItem(id: 'default', name: 'Personal')]) {
+    loadFromDb();
+  }
+
+  AppDatabase get _db => ref.read(databaseProvider);
+
+  Future<void> loadFromDb() async {
+    try {
+      await _db.booksDao.ensureDefaultBook();
+      final rows = await _db.booksDao.getAllBooks();
+      if (rows.isNotEmpty) {
+        state = rows.map((b) => BookItem(id: b.id, name: b.name)).toList();
+      }
+    } catch (e) {
+      debugPrint('BooksNotifier load error: $e');
+    }
+  }
+
+  Future<void> switchBook(String bookId) async {
+    if (ref.read(profileProvider).activeBookId == bookId) return;
+    await ref.read(profileProvider.notifier).update(activeBookId: bookId);
+    await ref.read(peopleProvider.notifier).loadFromDb();
+    await ref.read(entriesProvider.notifier).loadFromDb();
+    await ref.read(trashProvider.notifier).loadFromDb();
+  }
+
+  Future<BookItem> createBook(String name) async {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Book name cannot be empty');
+    }
+    final id = Ids.newId();
+    final now = DateTime.now();
+    await _db.booksDao.insertBook(BooksTableCompanion(
+      id: Value(id),
+      name: Value(trimmed),
+      createdAt: Value(now),
+      updatedAt: Value(now),
+    ));
+    final created = BookItem(id: id, name: trimmed);
+    state = [...state, created];
+    await switchBook(id);
+    return created;
+  }
+
+  Future<void> renameBook(String id, String newName) async {
+    final trimmed = newName.trim();
+    if (trimmed.isEmpty) return;
+    await _db.booksDao.renameBook(id, trimmed);
+    state = [
+      for (final b in state)
+        if (b.id == id) BookItem(id: b.id, name: trimmed) else b,
+    ];
+  }
+
+  Future<void> deleteBook(String id) async {
+    if (state.length <= 1 || id == 'default') return;
+    final activeId = ref.read(profileProvider).activeBookId;
+    await _db.booksDao.deleteBook(id);
+    // Clean up contacts & entries belonging to that deleted book
+    final bookPeople = await _db.peopleDao.getAllPeople();
+    for (final p in bookPeople.where((p) => p.bookId == id)) {
+      await _db.entriesDao.hardDeleteEntriesForPerson(p.id);
+      await _db.peopleDao.hardDeletePerson(p.id);
+    }
+    state = state.where((b) => b.id != id).toList();
+    if (activeId == id) {
+      await switchBook(state.first.id);
+    }
+  }
+}
+
+final booksProvider = StateNotifierProvider<BooksNotifier, List<BookItem>>((ref) {
+  return BooksNotifier(ref);
 });
 
 final List<PersonItem> _defaultSeedPeople = [
@@ -300,7 +395,8 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
       if (allPeople.isEmpty) {
         await _seedInitialData();
       }
-      var people = await _db.peopleDao.getActivePeople();
+      final activeBookId = ref.read(profileProvider).activeBookId;
+      var people = await _db.peopleDao.getActivePeople(bookId: activeBookId);
 
       final allEntries = await _db.entriesDao.getAllActiveEntries();
       final allPromises = await _db.promisesDao.getAllPromises();
@@ -356,6 +452,7 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
         items.add(
           PersonItem(
             id: p.id,
+            bookId: p.bookId,
             name: p.name,
             phone: p.phone,
             balancePaise: balance,
@@ -446,10 +543,12 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
 
   Future<void> addPerson(String name, String? phone) async {
     final cleanPhone = PhoneUtils.normalizeIndianPhone(phone);
+    final activeBookId = ref.read(profileProvider).activeBookId;
     final now = DateTime.now();
     final newId = Ids.newId();
     final newPerson = PersonItem(
       id: newId,
+      bookId: activeBookId,
       name: name.trim(),
       phone: cleanPhone,
       balancePaise: 0,
@@ -460,6 +559,7 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
     try {
       await _db.peopleDao.insertPerson(PeopleTableCompanion(
         id: Value(newId),
+        bookId: Value(activeBookId),
         name: Value(name.trim()),
         phone: Value(cleanPhone),
         createdAt: Value(now),
@@ -487,6 +587,7 @@ class PeopleNotifier extends StateNotifier<List<PersonItem>> {
       if (existing != null) {
         await _db.peopleDao.updatePerson(PeopleTableCompanion(
           id: Value(id),
+          bookId: Value(existing.bookId),
           name: Value(name.trim()),
           phone: Value(cleanPhone),
           promiseDate: Value(existing.promiseDate),
@@ -632,18 +733,22 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
 
   Future<void> loadFromDb() async {
     try {
+      final activeBookId = ref.read(profileProvider).activeBookId;
       final entries = await _db.entriesDao.getAllActiveEntries();
       final people = await _db.peopleDao.getAllPeople();
-      final peopleMap = {for (final p in people) p.id: p.name};
+      final bookPeople = people.where((p) => p.bookId == activeBookId);
+      final peopleMap = {for (final p in bookPeople) p.id: p.name};
 
       final items = <EntryItem>[];
       for (final e in entries.reversed) {
+        if (!peopleMap.containsKey(e.personId)) continue;
         items.add(EntryItem(
           id: e.id,
           personId: e.personId,
           personName: peopleMap[e.personId] ?? 'Contact',
           type: e.type == 'GAVE' ? EntryType.gave : EntryType.received,
           amountPaise: e.amountPaise,
+          paymentMode: domain_enums.PaymentMode.tryFromString(e.paymentMode),
           note: e.note,
           dueDate: e.dueDate != null ? Dates.formatDate(e.dueDate!) : null,
           createdAt: Dates.formatDate(e.createdAt),
@@ -662,6 +767,7 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
     required String personName,
     required EntryType type,
     required int amountPaise,
+    PaymentMode? paymentMode,
     String? note,
     String? dueDate,
   }) async {
@@ -673,6 +779,7 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
         personId: personId,
         type: type == EntryType.gave ? domain_enums.EntryType.gave : domain_enums.EntryType.received,
         amount: amountPaise,
+        paymentMode: paymentMode,
         note: note,
         dueDate: dueDate,
       );
@@ -693,6 +800,7 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
     required String id,
     required EntryType type,
     required int amountPaise,
+    PaymentMode? paymentMode,
     String? note,
     String? dueDate,
   }) async {
@@ -713,6 +821,7 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
             personName: e.personName,
             type: type,
             amountPaise: amountPaise,
+            paymentMode: paymentMode,
             note: note,
             dueDate: dueDate,
             createdAt: e.createdAt,
@@ -730,6 +839,7 @@ class EntriesNotifier extends StateNotifier<List<EntryItem>> {
         personId: Value(old.personId),
         type: Value(type == EntryType.gave ? 'GAVE' : 'RECEIVED'),
         amountPaise: Value(amountPaise),
+        paymentMode: Value(paymentMode?.value),
         note: Value(note),
         dueDate: Value(Dates.tryParseDate(dueDate)),
         editedAt: Value(now),
@@ -782,8 +892,16 @@ class TrashNotifier extends StateNotifier<List<TrashItemData>> {
 
   Future<void> loadFromDb() async {
     try {
-      final deletedPeople = await _db.peopleDao.getDeletedPeople();
-      final deletedEntries = await _db.entriesDao.getDeletedEntries();
+      final activeBookId = ref.read(profileProvider).activeBookId;
+      final allPeople = await _db.peopleDao.getAllPeople();
+      final bookPersonIds = {
+        for (final p in allPeople)
+          if (p.bookId == activeBookId) p.id,
+      };
+      final deletedPeople = (await _db.peopleDao.getDeletedPeople())
+          .where((p) => p.bookId == activeBookId);
+      final deletedEntries = (await _db.entriesDao.getDeletedEntries())
+          .where((e) => bookPersonIds.contains(e.personId));
 
       final items = <TrashItemData>[];
 

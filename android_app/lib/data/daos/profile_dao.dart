@@ -60,6 +60,8 @@ class ProfileDao extends DatabaseAccessor<AppDatabase> with _$ProfileDaoMixin {
     String? ownerName,
     String? phone,
     String? byoGroqKey,
+    String? activeBookId,
+    bool? blockScreenshots,
     String id = defaultProfileId,
   }) async {
     await (update(profileTable)..where((tbl) => tbl.id.equals(id))).write(
@@ -71,6 +73,11 @@ class ProfileDao extends DatabaseAccessor<AppDatabase> with _$ProfileDaoMixin {
         phone: phone != null ? Value(phone) : const Value.absent(),
         byoGroqKey:
             byoGroqKey != null ? Value(byoGroqKey) : const Value.absent(),
+        activeBookId:
+            activeBookId != null ? Value(activeBookId) : const Value.absent(),
+        blockScreenshots: blockScreenshots != null
+            ? Value(blockScreenshots)
+            : const Value.absent(),
         updatedAt: Value(DateTime.now()),
       ),
     );

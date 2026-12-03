@@ -33,6 +33,7 @@ class EntryService {
     required String personId,
     required EntryType type,
     required dynamic amount, // int paise or String decimal
+    PaymentMode? paymentMode,
     String? note,
     String? dueDate,
     DateTime? createdAt,
@@ -71,6 +72,7 @@ class EntryService {
       personId: data.personId,
       type: data.type,
       amountPaise: data.amountPaise,
+      paymentMode: paymentMode,
       note: data.note,
       dueDate: data.dueDate,
       createdAt: createdAt ?? now,

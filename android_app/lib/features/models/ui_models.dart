@@ -1,6 +1,19 @@
 import '../../core/money.dart';
+import '../../domain/models/enums.dart' show PaymentMode;
+
+export '../../domain/models/enums.dart' show PaymentMode;
 
 enum EntryType { gave, received }
+
+class BookItem {
+  final String id;
+  final String name;
+
+  const BookItem({
+    required this.id,
+    required this.name,
+  });
+}
 
 enum ReliabilityTier { excellent, moderate, risky, newContact }
 
@@ -36,6 +49,7 @@ class ReliabilityScore {
 
 class PersonItem {
   final String id;
+  final String bookId;
   final String name;
   final String? phone;
   final int balancePaise; // positive = they owe you (Udhar), negative = you owe them (Jama)
@@ -47,6 +61,7 @@ class PersonItem {
 
   const PersonItem({
     required this.id,
+    this.bookId = 'default',
     required this.name,
     this.phone,
     required this.balancePaise,
@@ -64,6 +79,7 @@ class PersonItem {
 
   PersonItem copyWith({
     String? id,
+    String? bookId,
     String? name,
     String? phone,
     int? balancePaise,
@@ -75,6 +91,7 @@ class PersonItem {
   }) {
     return PersonItem(
       id: id ?? this.id,
+      bookId: bookId ?? this.bookId,
       name: name ?? this.name,
       phone: phone ?? this.phone,
       balancePaise: balancePaise ?? this.balancePaise,
@@ -93,6 +110,7 @@ class EntryItem {
   final String personName;
   final EntryType type;
   final int amountPaise;
+  final PaymentMode? paymentMode;
   final String? note;
   final String? dueDate;
   final String createdAt;
@@ -105,6 +123,7 @@ class EntryItem {
     this.personName = '',
     required this.type,
     required this.amountPaise,
+    this.paymentMode,
     this.note,
     this.dueDate,
     required this.createdAt,
@@ -229,6 +248,8 @@ class ProfileData {
   final String? byoGroqKey;
   final String language;
   final String themeMode;
+  final String activeBookId;
+  final bool blockScreenshots;
   final String? proxyBaseUrl;
 
   const ProfileData({
@@ -238,6 +259,8 @@ class ProfileData {
     this.byoGroqKey,
     this.language = 'system',
     this.themeMode = 'system',
+    this.activeBookId = 'default',
+    this.blockScreenshots = false,
     this.proxyBaseUrl,
   });
 
@@ -248,6 +271,8 @@ class ProfileData {
     String? byoGroqKey,
     String? language,
     String? themeMode,
+    String? activeBookId,
+    bool? blockScreenshots,
     String? proxyBaseUrl,
     bool clearUpiId = false,
     bool clearUpiName = false,
@@ -261,6 +286,8 @@ class ProfileData {
       byoGroqKey: clearByoGroqKey ? null : (byoGroqKey ?? this.byoGroqKey),
       language: language ?? this.language,
       themeMode: themeMode ?? this.themeMode,
+      activeBookId: activeBookId ?? this.activeBookId,
+      blockScreenshots: blockScreenshots ?? this.blockScreenshots,
       proxyBaseUrl: clearProxyBaseUrl ? null : (proxyBaseUrl ?? this.proxyBaseUrl),
     );
   }

@@ -7,6 +7,7 @@ class PeopleTable extends Table {
   String get tableName => 'people';
 
   TextColumn get id => text()();
+  TextColumn get bookId => text().withDefault(const Constant('default'))();
   TextColumn get name => text().withLength(min: 1, max: 60)();
   TextColumn get phone => text().nullable()();
   DateTimeColumn get promiseDate => dateTime().nullable()();

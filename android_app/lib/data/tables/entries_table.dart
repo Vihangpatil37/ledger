@@ -18,6 +18,9 @@ class EntriesTable extends Table {
   IntColumn get amountPaise => integer().customConstraint(
         "CHECK (amount_paise > 0 AND amount_paise <= 999999999)",
       )();
+  TextColumn get paymentMode => text().nullable().customConstraint(
+        "CHECK (payment_mode IS NULL OR payment_mode IN ('CASH', 'UPI', 'BANK'))",
+      )();
   TextColumn get note => text().nullable()();
   DateTimeColumn get dueDate => dateTime().nullable()();
   DateTimeColumn get editedAt => dateTime().nullable()();

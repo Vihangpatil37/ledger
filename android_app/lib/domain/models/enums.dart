@@ -56,6 +56,25 @@ enum PromiseStatus {
   }
 }
 
+enum PaymentMode {
+  cash('CASH', 'Cash'),
+  upi('UPI', 'UPI'),
+  bank('BANK', 'Bank');
+
+  final String value;
+  final String label;
+  const PaymentMode(this.value, this.label);
+
+  static PaymentMode? tryFromString(String? raw) {
+    if (raw == null || raw.trim().isEmpty) return null;
+    final upper = raw.trim().toUpperCase();
+    for (final m in PaymentMode.values) {
+      if (m.value == upper) return m;
+    }
+    return null;
+  }
+}
+
 enum ReliabilityTier {
   excellent('EXCELLENT', 'Excellent'),
   moderate('MODERATE', 'Moderate'),

@@ -6,6 +6,7 @@ class EntryModel {
   final String personId;
   final EntryType type;
   final int amountPaise;
+  final PaymentMode? paymentMode;
   final String? note;
   final String? dueDate;
   final DateTime? editedAt;
@@ -18,6 +19,7 @@ class EntryModel {
     required this.personId,
     required this.type,
     required this.amountPaise,
+    this.paymentMode,
     this.note,
     this.dueDate,
     this.editedAt,
@@ -33,6 +35,8 @@ class EntryModel {
     String? personId,
     EntryType? type,
     int? amountPaise,
+    PaymentMode? paymentMode,
+    bool clearPaymentMode = false,
     String? note,
     bool clearNote = false,
     String? dueDate,
@@ -50,6 +54,7 @@ class EntryModel {
       personId: personId ?? this.personId,
       type: type ?? this.type,
       amountPaise: amountPaise ?? this.amountPaise,
+      paymentMode: clearPaymentMode ? null : (paymentMode ?? this.paymentMode),
       note: clearNote ? null : (note ?? this.note),
       dueDate: clearDueDate ? null : (dueDate ?? this.dueDate),
       editedAt: clearEditedAt ? null : (editedAt ?? this.editedAt),
@@ -65,6 +70,7 @@ class EntryModel {
       'personId': personId,
       'type': type.value,
       'amountPaise': amountPaise,
+      'paymentMode': paymentMode?.value,
       'note': note,
       'dueDate': dueDate,
       'editedAt': editedAt?.toIso8601String(),
@@ -90,6 +96,7 @@ class EntryModel {
       personId: json['personId'] as String,
       type: EntryType.fromString(json['type'] as String),
       amountPaise: amount,
+      paymentMode: PaymentMode.tryFromString(json['paymentMode'] as String?),
       note: json['note'] as String?,
       dueDate: due,
       editedAt: json['editedAt'] != null

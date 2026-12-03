@@ -16,6 +16,7 @@ import '../models/ui_models.dart';
 import '../people/add_person_dialog.dart';
 import '../person_detail/promise_modal.dart';
 import '../providers.dart';
+import 'book_switcher_sheet.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
@@ -88,6 +89,9 @@ class HomeScreen extends ConsumerWidget {
     final l10n = AppLocalizations.of(context)!;
     final summary = ref.watch(homeSummaryProvider);
     final profile = ref.watch(profileProvider);
+    final books = ref.watch(booksProvider);
+    final activeBook = books.where((b) => b.id == profile.activeBookId).firstOrNull ??
+        (books.isNotEmpty ? books.first : const BookItem(id: 'default', name: 'Personal'));
     final todayHeader = Dates.formatTodayHeader();
 
     return Scaffold(
@@ -103,9 +107,12 @@ class HomeScreen extends ConsumerWidget {
                   'Ledger',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
-                if (profile.shopName.trim().isNotEmpty) ...[
-                  const SizedBox(width: 8),
-                  Flexible(
+                const SizedBox(width: 8),
+                Flexible(
+                  child: InkWell(
+                    key: const Key('book_switcher_pill'),
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () => BookSwitcherSheet.show(context),
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                       decoration: BoxDecoration(
@@ -113,23 +120,35 @@ class HomeScreen extends ConsumerWidget {
                         borderRadius: BorderRadius.circular(12),
                         border: Border.all(color: colors.focus.withAlpha(70), width: 1),
                       ),
-                      child: Text(
-                        profile.shopName.trim(),
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w600,
-                          color: colors.focus,
-                        ),
-                        overflow: TextOverflow.ellipsis,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Flexible(
+                            child: Text(
+                              activeBook.name,
+                              style: TextStyle(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: colors.focus,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                          const SizedBox(width: 2),
+                          Icon(Icons.arrow_drop_down, size: 16, color: colors.focus),
+                        ],
                       ),
                     ),
                   ),
-                ],
+                ),
               ],
             ),
             Text(
-              todayHeader,
+              profile.shopName.trim().isNotEmpty
+                  ? '${profile.shopName.trim()} • $todayHeader'
+                  : todayHeader,
               style: TextStyle(fontSize: 12, color: colors.ink.withAlpha(150)),
+              overflow: TextOverflow.ellipsis,
             ),
           ],
         ),
@@ -692,7 +711,9 @@ class _RecentEntryCard extends StatelessWidget {
           style: TextStyle(fontWeight: FontWeight.bold, color: colors.ink),
         ),
         subtitle: Text(
-          '${Dates.formatDisplayDate(entry.createdAt)}${entry.note != null && entry.note!.isNotEmpty ? ' · ${entry.note}' : ''}',
+          '${Dates.formatDisplayDate(entry.createdAt)}'
+          '${entry.paymentMode != null ? ' · ${entry.paymentMode!.label}' : ''}'
+          '${entry.note != null && entry.note!.isNotEmpty ? ' · ${entry.note}' : ''}',
           style: TextStyle(color: colors.ink.withAlpha(140), fontSize: 12),
         ),
         trailing: Text(

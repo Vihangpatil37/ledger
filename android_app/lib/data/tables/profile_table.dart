@@ -14,6 +14,8 @@ class ProfileTable extends Table {
   TextColumn get phone => text().nullable()();
   TextColumn get language => text().withDefault(const Constant('system'))();
   TextColumn get themeMode => text().withDefault(const Constant('system'))();
+  TextColumn get activeBookId => text().withDefault(const Constant('default'))();
+  BoolColumn get blockScreenshots => boolean().withDefault(const Constant(false))();
   TextColumn get byoGroqKey => text().nullable()();
   DateTimeColumn get createdAt => dateTime().withDefault(currentDateAndTime)();
   DateTimeColumn get updatedAt => dateTime().withDefault(currentDateAndTime)();

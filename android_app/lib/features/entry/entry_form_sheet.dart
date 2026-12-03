@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../core/amount_calculator.dart';
 import '../../core/dates.dart';
 import '../../core/money.dart';
 import '../../core/theme.dart';
@@ -49,6 +50,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
   late TextEditingController _amountController;
   late TextEditingController _noteController;
   String? _selectedPersonId;
+  PaymentMode? _paymentMode;
   String? _dueDate;
   String? _errorMessage;
   bool _isSaving = false;
@@ -59,6 +61,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
     final edit = widget.entryToEdit;
     _type = edit?.type ?? EntryType.gave;
     _selectedPersonId = edit?.personId ?? widget.initialPersonId;
+    _paymentMode = edit?.paymentMode;
     _amountController = TextEditingController(
       text: edit != null ? Money.formatPaise(edit.amountPaise) : '',
     );
@@ -90,6 +93,36 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
     }
   }
 
+  void _insertOperator(String op) {
+    HapticFeedback.selectionClick();
+    final text = _amountController.text;
+    if (text.isEmpty) return;
+    final last = text[text.length - 1];
+    final nextText = '+-*/×÷−'.contains(last)
+        ? '${text.substring(0, text.length - 1)}$op'
+        : '$text$op';
+    _amountController.value = TextEditingValue(
+      text: nextText,
+      selection: TextSelection.collapsed(offset: nextText.length),
+    );
+    setState(() => _errorMessage = null);
+  }
+
+  void _applyCalculation() {
+    final evaluated = AmountCalculator.evaluateToPaise(_amountController.text);
+    if (evaluated == null) {
+      setState(() => _errorMessage = 'Enter a valid calculation');
+      return;
+    }
+    HapticFeedback.selectionClick();
+    final formatted = Money.formatPaise(evaluated);
+    _amountController.value = TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
+    );
+    setState(() => _errorMessage = null);
+  }
+
   void _save() {
     final amountText = _amountController.text.trim();
 
@@ -98,12 +131,14 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
       return;
     }
 
-    int paise;
-    try {
-      paise = Money.parsePaise(amountText);
-    } catch (e) {
-      setState(() => _errorMessage = e.toString().replaceFirst('FormatException: ', ''));
-      return;
+    int? paise = AmountCalculator.evaluateToPaise(amountText);
+    if (paise == null) {
+      try {
+        paise = Money.parsePaise(amountText);
+      } catch (e) {
+        setState(() => _errorMessage = e.toString().replaceFirst('FormatException: ', ''));
+        return;
+      }
     }
 
     setState(() {
@@ -124,6 +159,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
           id: widget.entryToEdit!.id,
           type: _type,
           amountPaise: paise,
+          paymentMode: _paymentMode,
           note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
           dueDate: _dueDate,
         );
@@ -133,6 +169,7 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
           personName: person.name,
           type: _type,
           amountPaise: paise,
+          paymentMode: _paymentMode,
           note: _noteController.text.trim().isEmpty ? null : _noteController.text.trim(),
           dueDate: _dueDate,
         );
@@ -156,7 +193,8 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
     final people = ref.watch(peopleProvider);
     final isEditing = widget.entryToEdit != null;
 
-    if (_selectedPersonId == null && people.isNotEmpty) {
+    if (people.isNotEmpty &&
+        (_selectedPersonId == null || !people.any((p) => p.id == _selectedPersonId))) {
       _selectedPersonId = people.first.id;
     }
 
@@ -275,10 +313,12 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
             ),
             const SizedBox(height: 16),
 
-            // Amount Input
+            // Amount Input + Inline Calculator
             TextField(
+              key: const Key('entry_amount_field'),
               controller: _amountController,
               keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              onChanged: (_) => setState(() => _errorMessage = null),
               style: TextStyle(
                 fontSize: 24,
                 fontWeight: FontWeight.bold,
@@ -297,7 +337,76 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
                 hintText: '0.00',
               ),
             ),
-            const SizedBox(height: 10),
+            if (AmountCalculator.hasOperator(_amountController.text)) ...[
+              const SizedBox(height: 6),
+              Builder(builder: (context) {
+                final previewPaise = AmountCalculator.evaluateToPaise(_amountController.text);
+                return Row(
+                  children: [
+                    Icon(
+                      Icons.calculate_outlined,
+                      size: 16,
+                      color: previewPaise != null ? colors.focus : colors.debit,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      previewPaise != null
+                          ? '= ${Money.formatInr(previewPaise)}'
+                          : 'Invalid expression',
+                      key: const Key('entry_calc_preview'),
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        fontFeatures: KhataTheme.tabularFigures,
+                        color: previewPaise != null ? colors.focus : colors.debit,
+                      ),
+                    ),
+                  ],
+                );
+              }),
+            ],
+            const SizedBox(height: 8),
+            // Inline Calculator Operator Bar
+            Row(
+              children: [
+                for (final op in ['+', '−', '×', '÷'])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: OutlinedButton(
+                        key: Key('calc_op_$op'),
+                        onPressed: () => _insertOperator(op),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          side: BorderSide(color: colors.rule),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                        ),
+                        child: Text(
+                          op,
+                          style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: colors.ink),
+                        ),
+                      ),
+                    ),
+                  ),
+                Expanded(
+                  child: FilledButton.tonal(
+                    key: const Key('calc_op_equals'),
+                    onPressed: _applyCalculation,
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      backgroundColor: colors.focusLight,
+                      foregroundColor: colors.focus,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+                    ),
+                    child: const Text(
+                      '=',
+                      style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
             Wrap(
               spacing: 8,
               runSpacing: 6,
@@ -317,13 +426,38 @@ class _EntryFormSheetState extends ConsumerState<EntryFormSheet> {
                   side: BorderSide(color: colors.rule),
                   onPressed: () {
                     HapticFeedback.selectionClick();
-                    final currentPaise = Money.tryParsePaise(_amountController.text.trim()) ?? 0;
+                    final currentPaise = AmountCalculator.evaluateToPaise(_amountController.text.trim()) ?? 0;
                     final nextPaise = (currentPaise + rupees * 100).clamp(0, Money.maxPaise);
                     final nextRupees = nextPaise / 100;
                     _amountController.text = nextPaise % 100 == 0
                         ? (nextPaise ~/ 100).toString()
                         : nextRupees.toStringAsFixed(2);
                     setState(() => _errorMessage = null);
+                  },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 12),
+
+            // Payment Mode Tags (Optional: Cash / UPI / Bank)
+            Wrap(
+              spacing: 8,
+              children: PaymentMode.values.map((mode) {
+                final selected = _paymentMode == mode;
+                return ChoiceChip(
+                  key: Key('payment_mode_${mode.value}'),
+                  label: Text(mode.label),
+                  selected: selected,
+                  selectedColor: colors.focusLight,
+                  labelStyle: TextStyle(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.bold : FontWeight.w500,
+                    color: selected ? colors.focus : colors.ink,
+                  ),
+                  side: BorderSide(color: selected ? colors.focus : colors.rule),
+                  onSelected: (isSel) {
+                    HapticFeedback.selectionClick();
+                    setState(() => _paymentMode = isSel ? mode : null);
                   },
                 );
               }).toList(),
