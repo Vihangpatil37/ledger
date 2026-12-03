@@ -129,7 +129,9 @@ class AdaptiveShell extends StatelessWidget {
                   tooltip: l10n.voice_startRecording,
                   child: const Icon(Icons.mic, size: 28),
                 ),
-          bottomNavigationBar: BottomAppBar(
+          bottomNavigationBar: isKeyboardOpen
+              ? null
+              : BottomAppBar(
             shape: const CircularNotchedRectangle(),
             notchMargin: 8.0,
             color: colors.surface,

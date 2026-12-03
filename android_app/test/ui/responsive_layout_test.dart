@@ -55,7 +55,7 @@ void main() {
     expect(find.byType(BottomAppBar), findsNothing);
   });
 
-  testWidgets('Mic FAB hides when keyboard is open on mobile', (WidgetTester tester) async {
+  testWidgets('Mic FAB and BottomAppBar hide when keyboard is open on mobile', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1.0;
     tester.view.viewInsets = const FakeViewPadding(bottom: 300);
@@ -73,6 +73,12 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byKey(const Key('mic_fab_mobile')), findsNothing);
+    expect(find.byType(BottomAppBar), findsNothing);
+
+    // Inner body should extend flush to the top of the 300dp keyboard (y = 340)
+    // with no leftover BottomAppBar gap.
+    final shellRect = tester.getRect(find.byType(Scaffold).first);
+    expect(shellRect.height, 640);
   });
 
   testWidgets('App Subtitle autosaves after typing and displays saved icon', (WidgetTester tester) async {
