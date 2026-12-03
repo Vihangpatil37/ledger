@@ -81,6 +81,42 @@ void main() {
     expect(shellRect.height, 640);
   });
 
+  testWidgets('SettingsScreen sits flush above keyboard with zero gap', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+      tester.view.resetViewInsets();
+    });
+
+    await tester.pumpWidget(
+      const ProviderScope(
+        child: ChaiLedgerApp(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Navigate to Settings tab before opening keyboard
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BottomAppBar),
+        matching: find.byIcon(Icons.settings_outlined),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Simulate soft keyboard opening (300dp)
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BottomAppBar), findsNothing);
+    expect(find.byKey(const Key('mic_fab_mobile')), findsNothing);
+
+    final scrollRect = tester.getRect(find.byType(SingleChildScrollView).first);
+    expect(scrollRect.bottom, 340.0);
+  });
+
   testWidgets('App Subtitle autosaves after typing and displays saved icon', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1.0;
